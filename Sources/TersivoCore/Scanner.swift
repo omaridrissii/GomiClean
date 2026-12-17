@@ -66,8 +66,6 @@ public struct Scanner: Sendable {
         let now = Date()
         let active = activeIDs()
         let manager = FileManager.default
-        let keys: Set<URLResourceKey> = [.isDirectoryKey, .isRegularFileKey, .isSymbolicLinkKey,
-            .isAliasFileKey, .fileSizeKey, .contentModificationDateKey, .isVolumeKey, .isUbiquitousItemKey]
         var items: [Candidate] = []
         var visited = 0
         var bytes: Int64 = 0
@@ -92,7 +90,7 @@ public struct Scanner: Sendable {
             var options: FileManager.DirectoryEnumerationOptions = [.skipsHiddenFiles, .skipsPackageDescendants]
             if kind == .orphan { options.insert(.skipsSubdirectoryDescendants) }
             guard let files = manager.enumerator(
-                at: base, includingPropertiesForKeys: Array(keys), options: options,
+                at: base, includingPropertiesForKeys: [], options: options,
                 errorHandler: { url, error in report(url, error); return true }
             ) else {
                 report(base, ReviewIssue("Cartella non accessibile."))
@@ -109,22 +107,38 @@ public struct Scanner: Sendable {
                 }
                 autoreleasepool {
                     do {
-                        let values = try url.resourceValues(forKeys: keys)
-                        let name = url.lastPathComponent.lowercased()
-                        let excluded = kind != .large && Self.excluded(name, active: active)
-                        if excluded || values.isSymbolicLink != false || values.isVolume == true ||
-                            values.isUbiquitousItem == true {
-                            if values.isDirectory == true { files.skipDescendants() }
+                        // Reject by type, owner, age and size before asking Foundation
+                        // for more expensive alias and cloud metadata.
+                        var info = stat()
+                        guard lstat(url.path, &info) == 0 else {
+                            throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+                        }
+                        let initial = Stamp(info)
+                        if initial.isDirectory {
+                            if initial.device != root.device ||
+                                (kind != .large && Self.excluded(url.lastPathComponent.lowercased(), active: active)) {
+                                files.skipDescendants()
+                                return
+                            }
+                            do {
+                                let values = try url.resourceValues(forKeys: [.isVolumeKey, .isUbiquitousItemKey])
+                                if values.isVolume == true || values.isUbiquitousItem == true { files.skipDescendants() }
+                            } catch {
+                                files.skipDescendants()
+                                throw error
+                            }
                             return
                         }
-                        guard values.isRegularFile == true, values.isAliasFile != true,
-                              Int64(values.fileSize ?? 0) >= threshold,
-                              kind == .large || (values.contentModificationDate ?? now) <= cutoff,
+                        guard initial.isRegular, initial.device == root.device, initial.owner == getuid(),
+                              initial.links == 1, initial.size >= threshold,
+                              kind == .large || initial.modified <= cutoff else { return }
+                        let name = url.lastPathComponent.lowercased()
+                        guard kind == .large || !Self.excluded(name, active: active),
                               Self.matches(name, kind: kind), accepts(url) else { return }
+                        let values = try url.resourceValues(forKeys: [.isAliasFileKey, .isUbiquitousItemKey])
+                        guard values.isAliasFile != true, values.isUbiquitousItem != true else { return }
                         let stamp = try Stamp(url)
-                        guard stamp.device == root.device, stamp.owner == getuid(), stamp.isRegular,
-                              stamp.links == 1, stamp.size >= threshold,
-                              kind == .large || stamp.modified <= cutoff else { return }
+                        guard stamp == initial else { return }
                         items.append(Candidate(url, kind, stamp))
                         bytes += stamp.size
                     } catch { report(url, error) }
