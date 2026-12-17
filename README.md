@@ -54,6 +54,24 @@ Click **Start Scan**. GomiClean checks caches, logs, temporary files, Downloads,
 
 Age refers to the last modification. Suggestions exclude files of 500 MB or more, ambiguous double extensions and paths with indicators of sensitive data. Metadata cannot guarantee that a file is disposable. Quit related apps and check your selection. Rebuilding caches may require downloads.
 
+## Scan highlights
+
+![Scan highlights with five review cards](docs/Highlights.png)
+
+Review cleanup estimates, scan coverage, performance at scan time, possible leftover preferences and large downloads. Coverage reports scanner issues only. It cannot detect malware. Click **Review** to expand the corresponding groups or **Review All** to see every category. Card totals include unselected items.
+
+## Space Map
+
+![Space Map with folder sizes and a selected archive](docs/SpaceMap.png)
+
+Choose a visible personal folder from **Space Map**. The map shows up to seven of the largest entries at the current level. The list includes every mapped entry at that level. Larger bubbles indicate larger logical sizes, with a minimum size for readability. Open folders to explore their contents. Only individual files can be selected. **Review Selection** lists all marked paths across folders before you confirm a move to Trash.
+
+The map counts eligible nonempty files with the same exclusions as Large Files. Hidden items, packages, links, detected cloud items and inaccessible locations can make totals differ from Finder. A partial map indicates errors or a scan limit.
+
+### Find Duplicates
+
+With no files selected, choose **Find Duplicates** and confirm the comparison. GomiClean reads same-size files across the map locally, in chunks of at most 1 MiB, and groups matching SHA-256 digests. This optional step can take time and may cause synced files to download. No hashes are saved. The comparison sheet leaves at least one file per group unmarked. Verify originals, paths and metadata before confirming. Files may change or disappear after comparison. The map also permits independent manual selections.
+
 ## Review and clean
 
 ![Scan summary with separate totals for all candidates and selected files](docs/Summary.png)
@@ -72,7 +90,7 @@ The final total includes only items actually moved. Restore files in Finder befo
 - **Large Files** lets you select a personal subfolder and a threshold from 100 MB to 5 GB. It excludes Library, Applications and package contents. Changes in synced folders may affect other devices.
 - **Applications** checks visible bundles in `/Applications` and `~/Applications` and one subfolder level. It blocks recognized Apple apps, running apps, GomiClean, invalid identifiers and detected duplicates.
 
-Both manual tools start with an empty selection and use a separate confirmation. Each scan root is limited to 250,000 entries or 5,000 results. App verification stops at 400,000 entries or 128 levels per bundle or folder.
+Manual tools start with an empty selection and use a separate confirmation. Each scan root is limited to 250,000 entries or 5,000 results. App verification stops at 400,000 entries or 128 levels per bundle or folder.
 
 ### Before uninstalling
 
