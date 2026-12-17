@@ -76,6 +76,7 @@ struct Workspace: View {
                 } else {
                     switch store.page {
                     case .overview: EmptyView()
+                    case .space: SpaceExplorer(store: store)
                     case .large: FileBrowser(store: store)
                     case .apps: Applications(store: store)
                     case .access: Permissions()
@@ -106,6 +107,7 @@ private struct Sidebar: View {
                 .padding(.top, 22).padding(.leading, 13).padding(.bottom, 4)
             item(.apps)
             item(.large)
+            item(.space)
             Spacer()
             Divider().padding(.horizontal, 10).padding(.bottom, 10)
             item(.history)

@@ -11,7 +11,7 @@ struct Overview: View {
             case .ready: Dashboard(store: store)
             case .scanning, .cleaning: ProgressScene(store: store, cleaning: store.phase == .cleaning)
             case .summary:
-                if let plan = store.plan { Summary(store: store, plan: plan) }
+                if let plan = store.plan { ScanHighlights(store: store, plan: plan) }
             case .finished:
                 if let receipt = store.receipt { Completion(store: store, receipt: receipt) }
             }

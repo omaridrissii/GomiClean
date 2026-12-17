@@ -47,7 +47,7 @@ final class Lifecycle: NSObject, NSApplicationDelegate {
 
 enum Page: String, CaseIterable, Identifiable {
     case overview = "Smart Scan", apps = "Applications"
-    case large = "Large Files", history = "Activity Log", access = "Permissions"
+    case space = "Space Map", large = "Large Files", history = "Activity Log", access = "Permissions"
 
     var id: Self { self }
 
@@ -55,6 +55,7 @@ enum Page: String, CaseIterable, Identifiable {
         switch self {
         case .overview: "sparkles"
         case .apps: "square.stack.3d.up"
+        case .space: "circle.hexagongrid"
         case .large: "folder"
         case .history: "clock.arrow.circlepath"
         case .access: "lock.shield"
@@ -96,7 +97,7 @@ final class Store {
 
     /// A popover shortcut must never discard manual choices or bypass a sheet.
     var canNavigate: Bool {
-        job == nil && request == nil && notice == nil && selection.isEmpty && removal == nil
+        job == nil && copies == nil && request == nil && notice == nil && selection.isEmpty && removal == nil
     }
 
     var quickActionTitle: String {
@@ -128,6 +129,8 @@ final class Store {
     var movedBytes: Int64 = 0
     var requested = 0
     var receipt: Receipt?
+    var copies: SpaceMap.Copies?
+    var map: SpaceMap?
     var large: Review?
     var removal: Review?
     var apps: [InstalledApp]?
@@ -249,6 +252,7 @@ final class Store {
         phase = .cleaning
         movedBytes = 0
         requested = selection.count
+        map = nil
         large = nil
         apps = nil
         run("Cleaning", id: id, work: {
@@ -270,7 +274,23 @@ final class Store {
         picker.message = "Choose a folder inside your home folder, excluding Library and Applications."
         picker.prompt = "Scan"
         guard picker.runModal() == .OK, let url = picker.url else { return }
-        findLarge(in: url)
+        if page == .space { mapFolder(url) } else { findLarge(in: url) }
+    }
+
+    func compareCopies() {
+        guard let map, page == .space, canNavigate else { return }
+        run("Comparing file contents…", work: { try map.compareCopies() }) { self.copies = $0 }
+    }
+
+    func mapFolder(_ url: URL) {
+        guard job == nil, request == nil else { return }
+        resetSelection()
+        map = nil
+        run("Mapping files…", work: {
+            let review = try GomiCleanCore.Scanner().large(in: url, minimumBytes: 1)
+            try Task.checkCancellation()
+            return SpaceMap(root: url, review: review)
+        }) { self.map = $0 }
     }
 
     func findLarge(in url: URL) {
@@ -317,6 +337,7 @@ final class Store {
         let selection = Set(pending.items.map(\.url))
         resetSelection()
         resetScan()
+        map = nil
         large = nil
         removal = nil
         apps = nil

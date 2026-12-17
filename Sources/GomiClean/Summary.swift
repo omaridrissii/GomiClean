@@ -31,7 +31,8 @@ private extension Kind {
 struct Summary: View {
     let store: Store
     let plan: SmartPlan
-    @State private var expanded: Set<Kind> = []
+    let back: () -> Void
+    @State var expanded: Set<Kind> = []
     @State private var issues = false
     @State private var query = ""
     @State private var scope = SmartPlan.Scope.all
@@ -118,6 +119,7 @@ struct Summary: View {
         let m = plan.report.metrics
         return VStack(alignment: .leading, spacing: 15) {
             HStack {
+                Button(action: back) { Image(systemName: "chevron.left") }.accessibilityLabel("Back to highlights")
                 Text("Scan summary").font(.system(size: 26, weight: .bold)).accessibilityAddTraits(.isHeader)
                 Spacer()
                 if !review.issues.isEmpty {

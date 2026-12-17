@@ -131,7 +131,7 @@ struct QuickMenu: View {
                     .font(.headline).frame(maxWidth: .infinity).padding(.vertical, 4)
             }.buttonStyle(.borderedProminent).tint(.iris).controlSize(.large)
             VStack(spacing: 2) {
-                ForEach([Page.apps, .large, .history]) { page in
+                ForEach([Page.space, .apps, .large, .history]) { page in
                     Button { store.accessories.reveal(page) } label: {
                         Label(page.rawValue, systemImage: page.symbol)
                             .frame(maxWidth: .infinity, alignment: .leading)
