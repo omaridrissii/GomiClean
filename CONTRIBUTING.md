@@ -1,25 +1,25 @@
-# Contribuire a Tersivo
+# Contributing to Tersivo
 
-Apri una issue con versione di macOS, architettura, comportamento atteso e passi per riprodurre il problema. Usa nomi fittizi nei percorsi. Ometti registri personali, identificativi del dispositivo e screenshot con dati privati.
+Report your macOS version, architecture, expected behavior and reproduction steps. Use fictional paths and remove private information from logs and screenshots.
 
-## Sviluppo
+Open `Package.swift` in Xcode. Use Swift 6, macOS 14 or later and English for the UI, code comments and documentation.
 
-Apri `Package.swift` con Xcode e usa il target Tersivo. Il pacchetto richiede Swift 6 e macOS 14 o successivo. La UI è in italiano.
+## Source map
 
-| Modulo | Responsabilità |
+| Location | Responsibility |
 | --- | --- |
-| [Tersivo](Sources/Tersivo) | Navigazione, stato osservabile, presentazione delle misure, selezione e conferma. |
-| [SmartScan](Sources/TersivoCore/SmartScan.swift) | Sei fasi in sequenza, avanzamento cumulativo, misure e risultati parziali. |
-| [ScanPolicy](Sources/TersivoCore/ScanPolicy.swift) | Criteri per i suggerimenti e verifica delle possibili preferenze orfane. |
-| [SmartPlan](Sources/TersivoCore/SmartPlan.swift) | Categorie, selezione per elemento, conteggi e totale modificabile. |
-| [ScanMotion](Sources/Tersivo/ScanMotion.swift) | Anello, contatori e risultato finale. Le animazioni non governano il motore. |
-| [Scanner](Sources/TersivoCore/Scanner.swift) | Ricerca in sola lettura, filtri, interruzione e limiti per radice. |
-| [AppCatalog](Sources/TersivoCore/AppCatalog.swift) | Inventario dei bundle, controlli di idoneità e associazione dei residui. |
-| [Inspection](Sources/TersivoCore/Inspection.swift) | Identità dei file e impronta dei metadati delle cartelle. |
-| [Trash e Journal](Sources/TersivoCore/Trash.swift) | Verifica della selezione, registrazione e spostamento nel Cestino. |
-| [Metrics](Sources/TersivoCore/Metrics.swift) | Campionamento su richiesta delle risorse di sistema. |
+| [Tersivo](Sources/Tersivo) | SwiftUI navigation, state, selection and confirmation |
+| [SmartScan](Sources/TersivoCore/SmartScan.swift) | Sequential stages, progress, metrics and partial results |
+| [ScanPolicy](Sources/TersivoCore/ScanPolicy.swift) | Suggestions and possible orphan checks |
+| [SmartPlan](Sources/TersivoCore/SmartPlan.swift) | Groups, selection and byte counts |
+| [ScanMotion](Sources/Tersivo/ScanMotion.swift) | Progress ring, counters and completion |
+| [Scanner](Sources/TersivoCore/Scanner.swift) | Read-only discovery, filters and limits |
+| [AppCatalog](Sources/TersivoCore/AppCatalog.swift) | Bundle inventory and related files |
+| [Inspection](Sources/TersivoCore/Inspection.swift) | File identity and directory metadata fingerprints |
+| [Trash and Journal](Sources/TersivoCore/Trash.swift) | Revalidation, logging and moves |
+| [Metrics](Sources/TersivoCore/Metrics.swift) | On-demand system readings |
 
-## Verifiche prima di una pull request
+## Before opening a pull request
 
 ```bash
 swift test
@@ -28,10 +28,10 @@ swift test -c release
 open dist/Tersivo.app
 ```
 
-- Per i test usa cartelle temporanee univoche, processi simulati e la funzione di spostamento iniettata. I test automatizzati devono lasciare intatti i dati reali dell’utente e il Cestino.
-- Per una nuova regola di scansione aggiungi esempi inclusi ed esclusi, un link simbolico, un file modificato dopo l’anteprima e un caso senza conferma.
-- Limita la preselezione di Smart Scan ai casi coperti da `Suggestions`. Mantieni vuota la selezione negli strumenti manuali. Preserva la conferma esplicita, il controllo dei percorsi e l’assenza di cancellazioni permanenti. Segnala ogni cambiamento a permessi o dati registrati.
-- Per la UI verifica tema chiaro e scuro, finestra minima, navigazione da tastiera, annullamento e messaggi d’errore. Usa dati dimostrativi per le immagini.
-- Per le prestazioni indica build, Mac, durata, numero di file e metodo di misura. Distingui memoria residente e memoria fisica attribuita al processo.
+- Use unique temporary fixtures, simulated processes and an injected mover. Automated tests must leave personal files and the real Trash untouched.
+- Cover included and excluded files, symbolic links, changed previews and missing confirmation for new scan rules.
+- Keep automatic selection limited to tested suggestions. Preserve empty initial selections in manual tools, explicit confirmation, path checks and Trash-only moves. Flag changes to permissions or stored data.
+- Check light and dark appearances, minimum window size, keyboard access, Reduce Motion, cancellation and errors. Use sample data in screenshots.
+- Report hardware, build, duration, workload and method for performance claims.
 
-Descrivi nella pull request il problema, le modifiche, i test eseguiti e i limiti rimasti. Includi soltanto codice e risorse originali o con licenze compatibili con la [licenza MIT](LICENSE).
+Describe the problem, changes, tests and remaining limitations. Include only original work or material compatible with the [MIT license](LICENSE).

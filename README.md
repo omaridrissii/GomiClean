@@ -1,27 +1,24 @@
-<p align="center">
-  <img src="Resources/Tersivo.png" width="100" alt="Icona di Tersivo">
-</p>
-
+<p align="center"><img src="Resources/Tersivo.png" width="100" alt="Tersivo icon"></p>
 <h1 align="center">Tersivo</h1>
-<p align="center">Manutenzione del Mac con anteprima e conferma.</p>
+<p align="center">Review what takes up space on your Mac and choose what goes to Trash.</p>
 <p align="center">
   <img alt="macOS 14+" src="https://img.shields.io/badge/macOS-14%2B-252733">
   <img alt="Swift 6" src="https://img.shields.io/badge/Swift-6-F05138">
-  <a href="LICENSE"><img alt="Licenza MIT" src="https://img.shields.io/badge/licenza-MIT-4258DD"></a>
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-4258DD"></a>
 </p>
 
-Tersivo è un’app nativa in italiano per esaminare cache e log, disinstallare applicazioni e trovare file grandi. Funziona in locale, senza account, telemetria, servizi in background o dipendenze esterne.
+Tersivo is a native SwiftUI utility for macOS. Find old caches and logs, inspect large files, remove apps and review related files. Everything runs locally, with no accounts, telemetry, background services or third-party dependencies.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/Panoramica-scura.png">
-  <img src="docs/Panoramica.png" alt="Panoramica di Tersivo con scansione, CPU, memoria e disco">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/Dashboard-dark.png">
+  <img src="docs/Dashboard.png" alt="Tersivo dashboard showing Smart Scan, CPU, memory and free space">
 </picture>
 
-*Interfaccia SwiftUI con dati dimostrativi. [Tema chiaro](docs/Panoramica.png) · [Tema scuro](docs/Panoramica-scura.png)*
+*Screenshots use sample data. [Light mode](docs/Dashboard.png) · [Dark mode](docs/Dashboard-dark.png)*
 
-## Compilazione e installazione
+## Build and install
 
-Servono macOS 14 o successivo e Xcode con Swift 6, Swift Package Manager e gli strumenti da riga di comando selezionati. La build locale usa l’architettura del Mac.
+Use macOS 14 or later and Xcode with Swift 6 and its command line tools selected.
 
 ```bash
 git clone https://github.com/omaridrissii/Tersivo.git
@@ -31,59 +28,54 @@ swift test
 open dist/Tersivo.app
 ```
 
-Per installare l’app, chiudila e trascina `dist/Tersivo.app` in **Applicazioni** nel Finder. Per modificare il codice apri `Package.swift` in Xcode. Lo script genera le diverse dimensioni dell’icona, assembla il bundle e verifica la firma locale ad hoc. Questa versione non dispone di firma Developer ID o notarizzazione Apple.
+To install, quit Tersivo and drag `dist/Tersivo.app` into Applications in Finder. The build script creates an app for your Mac’s architecture, generates the icon sizes and verifies an ad hoc signature. This build has no Developer ID signature or Apple notarization. Open `Package.swift` in Xcode to edit the source.
 
-## Smart Scan 0.2.0
+## Smart Scan
 
-Premi **Avvia scansione**. Tersivo esamina in sequenza cache, log, file temporanei, Download, possibili residui e risorse del Mac. La scansione è in sola lettura e si può annullare. Se macOS nega l’accesso a una cartella, il riepilogo segnala la copertura parziale.
+Click **Start Scan**. Tersivo checks caches, logs, temporary files, Downloads, possible leftovers and system performance in order. You can cancel this read-only scan. If a location is inaccessible or a scan limit is reached, review the partial scan warning.
 
-| Categoria | Ambito | Preselezione |
+![Smart Scan in progress](docs/Scan.png)
+
+| Category | Scope | Selected by default |
 | --- | --- | --- |
-| Cache delle app | `~/Library/Caches`, da 7 giorni | Solo file semplici `.cache`, `.tmp` o `.temp` |
-| Cache di sistema | `/Library/Caches`, da 7 giorni, solo file di proprietà dell’utente | Mai |
-| Registri | `~/Library/Logs`, da 30 giorni | Log semplici `.log` e `.log.gz` |
-| File temporanei | Cartella temporanea privata dell’utente, da 7 giorni | File semplici `.tmp` e `.temp` |
-| File grandi | `~/Downloads`, da 500 MB | Mai |
-| Possibili residui | Preferenze `.plist` da 30 giorni senza app identificata | Mai |
+| App caches | Files in `~/Library/Caches` at least 7 days old | Eligible .cache, .tmp and .temp files |
+| System caches | Files you own in `/Library/Caches` at least 7 days old | Never |
+| Logs | Files in `~/Library/Logs` at least 30 days old | Eligible .log and .log.gz files |
+| Temporary files | Your private temporary directory, at least 7 days old | Eligible .tmp and .temp files |
+| Large Files | Files of 500 MB or more in `~/Downloads` | Never |
+| Possible leftovers | Preference files at least 30 days old with no matching app found | Never |
 
-Le età si riferiscono all’ultima modifica. I suggerimenti escludono file da 500 MB in su, doppi suffissi ambigui e percorsi con indicatori di dati sensibili. Queste regole si basano sui metadati e non garantiscono che un file sia superfluo. Chiudi le app interessate, verifica le voci e tieni presente che le cache possono richiedere nuovi download.
+Age refers to the last modification. Suggestions exclude files of 500 MB or more, ambiguous double extensions and paths with indicators of sensitive data. Metadata cannot guarantee that a file is disposable. Quit related apps and check your selection. Rebuilding caches may require downloads.
 
-![Scansione in corso con dati dimostrativi](docs/Scansione.png)
+## Review and clean
 
-### Scegli cosa spostare
+![Scan summary with separate totals for all candidates and selected files](docs/Summary.png)
 
-1. **Confronta i totali.** In alto trovi la dimensione logica di tutti i candidati, anche quelli da verificare. In basso trovi solo il peso della selezione.
-2. **Apri una categoria** per leggere percorsi, date e dimensioni. La lente mostra l’elemento nel Finder. Puoi cambiare ogni spunta. La casella della categoria rimuove la selezione o ripristina i suoi suggerimenti. Le voci manuali richiedono una scelta individuale.
-3. **Solo suggeriti** annulla le modifiche alla selezione e ripristina i suggerimenti iniziali. **Deseleziona tutto** azzera la selezione.
-4. **Pulisci ora è la conferma finale.** Un clic sposta nel Cestino gli elementi selezionati, anche nelle categorie richiuse. Tersivo ricontrolla i metadati e scarta gli elementi cambiati. Puoi consultare gli esiti in **Registro**.
+1. Compare the total size of all candidates at the top with the size of your selection at the bottom.
+2. Expand a category to inspect dates, sizes and paths. Use the magnifying glass to reveal an item in Finder. A category checkbox clears its selection or restores its suggestions. Manual items require individual selection.
+3. **Suggested Only** restores the original suggestions. **Deselect All** clears every checkbox.
+4. **Clean Now is the final confirmation.** It moves selected files to Trash, including those in collapsed categories. Tersivo skips changed items and records outcomes in **Activity Log**.
 
-![Riepilogo con totale e selezione di esempio](docs/Riepilogo.png)
+The final total includes only items actually moved. Restore files in Finder before emptying the Trash. Tersivo never empties it. Physical space reclaimed may differ from logical file sizes due to compression, sparse files and shared APFS blocks.
 
-Il risultato finale somma solo gli elementi effettivamente spostati. Puoi recuperarli dal Finder finché non svuoti il Cestino. Tersivo non lo svuota. Lo spazio fisico disponibile può differire dalla stima per effetto di compressione, file sparsi e blocchi APFS condivisi.
+## Other tools
 
-### Risorse e strumenti manuali
+- **Mac Status** samples CPU and estimated memory use every three seconds after startup while the dashboard is active. Disk and battery readings refresh at most every 15 seconds.
+- **Large Files** lets you select a personal subfolder and a threshold from 100 MB to 5 GB. It excludes Library, Applications and package contents. Changes in synced folders may affect other devices.
+- **Applications** checks visible bundles in `/Applications` and `~/Applications` and one subfolder level. It blocks recognized Apple apps, running apps, Tersivo, invalid identifiers and detected duplicates.
 
-- **Stato del Mac** mostra CPU, RAM stimata, spazio disponibile e batteria, se presente. Campiona CPU e RAM ogni 3 secondi a vista attiva dopo la lettura iniziale. Aggiorna disco e batteria ogni 15 secondi al massimo. Il riepilogo riporta CPU e RAM rilevate durante la scansione.
-- **File grandi** permette di esaminare un’altra sottocartella personale con soglia da 100 MB a 5 GB. Esclude Libreria e Applicazioni dell’utente e il contenuto dei pacchetti. Nelle cartelle sincronizzate una modifica può propagarsi ad altri dispositivi.
-- **Applicazioni** cerca bundle visibili in `/Applications` e `~/Applications`, incluse le sottocartelle immediate. Blocca app Apple riconosciute, app in uso, Tersivo, identificativi non validi o duplicati rilevati.
+Both manual tools start with an empty selection and use a separate confirmation. Each scan root is limited to 250,000 entries or 5,000 results. App verification stops at 400,000 entries or 128 levels per bundle or folder.
 
-I due strumenti manuali partono con la selezione vuota e richiedono una conferma separata. Ogni radice di scansione si ferma dopo 250.000 elementi esaminati o 5.000 risultati. Un avviso indica i risultati parziali. La disinstallazione esamina al massimo 400.000 voci e 128 livelli per pacchetto o cartella. I limiti possono escludere app molto grandi.
+### Before uninstalling
 
-### Prima di disinstallare
+Choose **Review**, then select the app. Related items are optional. Tersivo looks for exact bundle ID matches in Caches, Logs, Preferences, Saved Application State and Application Support in your Library. **Selected folders move with all their contents, including projects and settings.** Inspect them in Finder and back up important documents.
 
-Seleziona **Esamina**, poi spunta l’app. I residui sono facoltativi. Tersivo cerca corrispondenze esatte dell’identificativo in `Caches`, `Logs`, `Preferences`, `Saved Application State` e `Application Support` nella Libreria utente. Una corrispondenza è un indizio. **Le cartelle selezionate si spostano interamente e possono contenere dati personali o progetti.** Controllale nel Finder e conserva una copia dei documenti importanti.
+Prefer the vendor’s uninstaller for extensions, services and special components. Tersivo leaves group containers, keychains and system components alone. It may miss inaccessible locations, different identifiers or copies installed elsewhere.
 
-Se il produttore offre un programma di disinstallazione, usalo per estensioni, servizi e altri componenti speciali. Tersivo non elimina automaticamente preferenze apparentemente orfane, componenti di sistema, contenitori di gruppo o portachiavi. La ricerca può omettere percorsi inaccessibili, identificativi diversi o copie in altre posizioni.
+## Privacy and permissions
 
-### Permessi e privacy
+Start with ordinary permissions. Use **Permissions** to open System Settings if needed. Full Disk Access is optional and broad. Tersivo does not elevate privileges.
 
-Inizia con i permessi ordinari. Se una cartella è inaccessibile, consulta **Permessi** per aprire le impostazioni di macOS. L’accesso completo al disco è facoltativo e concede privilegi ampi. Tersivo non tenta di elevare i privilegi né svuota il Cestino.
+The private local log at `~/Library/Application Support/Tersivo/Operations.jsonl` contains dates, full paths, confirmations and outcomes. It has no automatic rotation. The viewer reads up to 500 entries from the last 512 KiB. Keep the log private. If logging fails, moves stop.
 
-Il registro locale `~/Library/Application Support/Tersivo/Operations.jsonl` contiene data, percorsi completi, conferme ed esiti. Il file si aggiorna in append, senza rotazione automatica. La vista legge al massimo le ultime 500 voci nei 512 KiB finali. Evita di pubblicarlo. Se il registro non è scrivibile, gli spostamenti si fermano.
-
-## Progetto
-
-- [Analisi clean-room, fonti e criteri di sicurezza](docs/Analisi.md)
-- [Struttura del codice e guida ai contributi](CONTRIBUTING.md)
-- [Origine dell’icona e prompt](docs/Icona.md)
-- [Licenza MIT](LICENSE)
+[Design, safety and benchmarks](docs/Design.md) · [Contributing](CONTRIBUTING.md) · [Icon and prompt](docs/Icon.md) · [MIT license](LICENSE)

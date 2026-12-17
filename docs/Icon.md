@@ -1,6 +1,6 @@
-# Icona di Tersivo
+# Tersivo app icon
 
-Immagine originale generata con lo strumento integrato ImageGen. Il file sorgente è [Tersivo.png](../Resources/Tersivo.png). Lo script di build genera localmente le diverse risoluzioni per macOS.
+The original icon was generated with the built-in ImageGen tool. The build script converts [Tersivo.png](../Resources/Tersivo.png) into the required macOS icon sizes.
 
 ## Prompt
 
