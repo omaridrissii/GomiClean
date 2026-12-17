@@ -33,25 +33,41 @@ open dist/Tersivo.app
 
 Per installare l’app, chiudila e trascina `dist/Tersivo.app` in **Applicazioni** nel Finder. Per modificare il codice apri `Package.swift` in Xcode. Lo script genera le diverse dimensioni dell’icona, assembla il bundle e verifica la firma locale ad hoc. Questa versione non dispone di firma Developer ID o notarizzazione Apple.
 
-## Primo utilizzo
+## Smart Scan 0.2.0
 
-1. In **Panoramica**, seleziona **Avvia scansione**. Puoi annullare la ricerca. Al termine vedrai una stima dello spazio liberabile e gli eventuali avvisi.
-2. In **Pulizia**, filtra per tipo o percorso. La lente mostra l’elemento nel Finder. Chiudi le app interessate prima di procedere.
-3. Parti dalla selezione vuota. Spunta gli elementi che hai verificato e scegli **Rivedi selezione…**. Controlla tutti i percorsi, inclusi quelli nascosti da eventuali filtri.
-4. Scegli **Annulla** oppure **Sposta nel Cestino**. In **Registro** trovi le conferme e gli esiti. Se un file è cambiato dopo l’anteprima, ripeti la scansione.
+Premi **Avvia scansione**. Tersivo esamina in sequenza cache, log, file temporanei, Download, possibili residui e risorse del Mac. La scansione è in sola lettura e si può annullare. Se macOS nega l’accesso a una cartella, il riepilogo segnala la copertura parziale.
 
-**Il Cestino resta sotto il tuo controllo.** Puoi recuperare gli elementi dal Finder prima di svuotarlo. La stima somma le dimensioni logiche dei file. Lo spazio effettivo recuperato può essere diverso, per esempio se più file condividono blocchi APFS.
+| Categoria | Ambito | Preselezione |
+| --- | --- | --- |
+| Cache delle app | `~/Library/Caches`, da 7 giorni | Solo file semplici `.cache`, `.tmp` o `.temp` |
+| Cache di sistema | `/Library/Caches`, da 7 giorni, solo file di proprietà dell’utente | Mai |
+| Registri | `~/Library/Logs`, da 30 giorni | Log semplici `.log` e `.log.gz` |
+| File temporanei | Cartella temporanea privata dell’utente, da 7 giorni | File semplici `.tmp` e `.temp` |
+| File grandi | `~/Downloads`, da 500 MB | Mai |
+| Possibili residui | Preferenze `.plist` da 30 giorni senza app identificata | Mai |
 
-## Strumenti e limiti della versione 0.1.0
+Le età si riferiscono all’ultima modifica. I suggerimenti escludono file da 500 MB in su, doppi suffissi ambigui e percorsi con indicatori di dati sensibili. Queste regole si basano sui metadati e non garantiscono che un file sia superfluo. Chiudi le app interessate, verifica le voci e tieni presente che le cache possono richiedere nuovi download.
 
-| Vista | Cosa fa |
-| --- | --- |
-| Panoramica | Mostra CPU, RAM stimata, spazio disponibile e batteria, se presente. Campiona CPU e RAM ogni 3 secondi a vista attiva dopo la lettura iniziale. Aggiorna disco e batteria ogni 15 secondi al massimo. |
-| Pulizia | Propone file di `~/Library/Caches` modificati almeno 7 giorni fa e file `.log` o `.log.gz` in `~/Library/Logs` modificati almeno 30 giorni fa. Esclude, fra gli altri, file nascosti, link, alcuni database e cartelle con identificativi riconosciuti di app aperte. |
-| Applicazioni | Cerca bundle visibili in `/Applications` e `~/Applications`, incluse le sottocartelle immediate. Blocca app Apple riconosciute, app in uso, Tersivo, identificativi non validi o duplicati rilevati. Verifica prima l’app, poi gli eventuali residui selezionati. |
-| File grandi | Cerca in una sottocartella personale scelta dall’utente, con soglia da 100 MB a 5 GB. Esclude Libreria e Applicazioni dell’utente, file nascosti e contenuto dei pacchetti. Nelle cartelle sincronizzate una modifica può propagarsi ad altri dispositivi. |
+![Scansione in corso con dati dimostrativi](docs/Scansione.png)
 
-Ogni radice di scansione si ferma dopo 250.000 elementi esaminati o 5.000 risultati. Un avviso indica i risultati parziali. La disinstallazione esamina al massimo 400.000 voci e 128 livelli per pacchetto o cartella. I limiti possono escludere app molto grandi.
+### Scegli cosa spostare
+
+1. **Confronta i totali.** In alto trovi la dimensione logica di tutti i candidati, anche quelli da verificare. In basso trovi solo il peso della selezione.
+2. **Apri una categoria** per leggere percorsi, date e dimensioni. La lente mostra l’elemento nel Finder. Puoi cambiare ogni spunta. La casella della categoria rimuove la selezione o ripristina i suoi suggerimenti. Le voci manuali richiedono una scelta individuale.
+3. **Solo suggeriti** annulla le modifiche alla selezione e ripristina i suggerimenti iniziali. **Deseleziona tutto** azzera la selezione.
+4. **Pulisci ora è la conferma finale.** Un clic sposta nel Cestino gli elementi selezionati, anche nelle categorie richiuse. Tersivo ricontrolla i metadati e scarta gli elementi cambiati. Puoi consultare gli esiti in **Registro**.
+
+![Riepilogo con totale e selezione di esempio](docs/Riepilogo.png)
+
+Il risultato finale somma solo gli elementi effettivamente spostati. Puoi recuperarli dal Finder finché non svuoti il Cestino. Tersivo non lo svuota. Lo spazio fisico disponibile può differire dalla stima per effetto di compressione, file sparsi e blocchi APFS condivisi.
+
+### Risorse e strumenti manuali
+
+- **Stato del Mac** mostra CPU, RAM stimata, spazio disponibile e batteria, se presente. Campiona CPU e RAM ogni 3 secondi a vista attiva dopo la lettura iniziale. Aggiorna disco e batteria ogni 15 secondi al massimo. Il riepilogo riporta CPU e RAM rilevate durante la scansione.
+- **File grandi** permette di esaminare un’altra sottocartella personale con soglia da 100 MB a 5 GB. Esclude Libreria e Applicazioni dell’utente e il contenuto dei pacchetti. Nelle cartelle sincronizzate una modifica può propagarsi ad altri dispositivi.
+- **Applicazioni** cerca bundle visibili in `/Applications` e `~/Applications`, incluse le sottocartelle immediate. Blocca app Apple riconosciute, app in uso, Tersivo, identificativi non validi o duplicati rilevati.
+
+I due strumenti manuali partono con la selezione vuota e richiedono una conferma separata. Ogni radice di scansione si ferma dopo 250.000 elementi esaminati o 5.000 risultati. Un avviso indica i risultati parziali. La disinstallazione esamina al massimo 400.000 voci e 128 livelli per pacchetto o cartella. I limiti possono escludere app molto grandi.
 
 ### Prima di disinstallare
 

@@ -18,10 +18,12 @@ Apple descrive la [destinazione delle sottocartelle di Library](https://develope
 | --- | --- | --- |
 | `~/Library/Caches` | Esaminare i file meno recenti. Chiudere prima le app interessate. | La ricostruzione può richiedere tempo, connessione o un nuovo download. |
 | `~/Library/Logs` | Proporre registri datati, conservando quelli utili per indagini in corso. | Si può perdere la cronologia necessaria all’assistenza. |
-| `~/Library/Preferences` | Valutare singolarmente le preferenze durante la disinstallazione. | Una copia dell’app su un disco scollegato può ancora usarle. |
+| `~/Library/Preferences` | Valutare singolarmente le preferenze durante la disinstallazione o come possibili residui in Smart Scan. | Una copia dell’app su un disco scollegato può ancora usarle. |
 | `~/Library/Application Support`, `Containers`, `Group Containers` | Escludere dalla pulizia generale. | Possono contenere progetti, database e [dati condivisi tra più app](https://developer.apple.com/documentation/xcode/configuring-app-groups). |
-| Cartella scelta per i file grandi | Mostrare percorso e dimensione. Controllare l’originale prima di confermare. | Nelle cartelle sincronizzate una rimozione può propagarsi ad altri dispositivi. |
-| `/System`, `/Library`, `/private/var`, altre utenze, backup | Lasciare la gestione a macOS o al produttore. | Anche un percorso scrivibile può contenere componenti necessari a più utenti. |
+| Download o cartella scelta per i file grandi | Mostrare percorso e dimensione. Controllare l’originale prima di confermare. | Nelle cartelle sincronizzate una rimozione può propagarsi ad altri dispositivi. |
+| `/Library/Caches` | Mostrare solo file dell’utente corrente di almeno sette giorni e richiedere la selezione individuale. | Alcuni file servono a più utenti. |
+| Cartella temporanea personale restituita da Darwin | Limitarsi a file `.tmp` e `.temp` di almeno sette giorni. Escludere la cartella condivisa `/tmp`. | Un’app aperta a lungo potrebbe mantenere file temporanei attivi. |
+| `/System`, resto di `/Library` e `/private/var`, altre utenze, backup | Lasciare la gestione a macOS o al produttore. | Anche un percorso scrivibile può contenere componenti necessari a più utenti. |
 
 ### Disinstallazione e residui
 
@@ -49,6 +51,27 @@ La [guida Apple all’efficienza energetica](https://developer.apple.com/library
 [MetricsSampler](../Sources/TersivoCore/Metrics.swift) stima la RAM sommando le pagine anonime al netto di quelle eliminabili, le pagine vincolate in memoria e quelle occupate dal compressore. Moltiplica la somma per la dimensione di una pagina e limita il risultato alla RAM fisica. Disco e batteria cambiano più lentamente, perciò il campionatore attende almeno 15 secondi tra due letture.
 
 Per valutare i consumi, confrontare con Instruments una build Release in tre condizioni di pari durata, con panoramica attiva, finestra nascosta e scansione di una cartella di prova. Registrare CPU, memoria massima e risvegli del processo insieme al modello di Mac e alla dimensione della cartella.
+
+## Smart Scan 0.2.0
+
+Il motore percorre sei fasi in sequenza. Non attende il completamento delle animazioni. All’inizio di ogni fase e poi al massimo ogni 125 ms comunica alla UI la fase, il numero di elementi visitati e i byte individuati. L’anello riflette le fasi attraversate e non predice la durata residua. Durante la pulizia conta gli elementi elaborati sul totale confermato.
+
+La selezione automatica segue i criteri di [ScanPolicy](../Sources/TersivoCore/ScanPolicy.swift). Un’estensione compatibile da sola non basta. I percorsi devono superare i controlli su tipo, anzianità, dimensione e indicatori di dati sensibili. Per le preferenze potenzialmente orfane, Tersivo confronta gli identificativi con l’inventario delle app, i processi attivi e le registrazioni di Launch Services. Ripete il controllo prima di spostare i residui selezionati. Un esito negativo non prova che una preferenza sia inutile.
+
+Il pulsante **Pulisci ora** conferma esattamente la selezione del riepilogo. La schermata finale mostra il peso logico degli elementi effettivamente spostati, distinguendo gli errori dall’esito positivo. La ricostruzione delle cache e il recupero dei file spostati rimangono a carico delle app e del Finder.
+
+### Prova di prestazioni della versione 0.2.0
+
+Su Apple Silicon, macOS 27.2.1 e Swift 6.4.2, la suite ha superato 17 casi XCTest e 12 casi Swift Testing sia in Debug sia in Release. La verifica separata della UI ha usato il motore reale compilato con `-O`, una finestra SwiftUI di 1070 × 744 punti e cartelle di prova. Dopo due passaggi di riscaldamento sono state alternate sei scansioni per modalità, con la scena attiva in entrambi i casi. Nel controllo statico il programma di prova ha disattivato le animazioni tramite l’ambiente SwiftUI e le transazioni, senza cambiare le preferenze di macOS.
+
+| Misura | Animazioni attive | Movimento disattivato |
+| --- | ---: | ---: |
+| Durata mediana dall’avvio alla disponibilità del riepilogo | 478,5 ms | 474,9 ms |
+| 99º percentile dell’intervallo di un timer di prova sul thread principale, impostato a 8 ms | 16,6 ms | 36,0 ms |
+
+Il campione era composto da 24.000 file sintetici da 1 KiB ripartiti in parti uguali tra cache utente, cache condivise, log, temporanei e Download. Un file ogni quattro aveva una data di modifica di circa 52 giorni prima. Ogni esecuzione ha prodotto 4.800 candidati e 3.600 suggerimenti. Il test ha verificato anche cinque spostamenti in una cartella temporanea che simulava il Cestino, il totale finale e l’annullamento di una nuova scansione.
+
+La differenza tra le mediane è stata di circa 3,6 ms. Il timer misura la disponibilità del thread principale, senza misurare direttamente gli FPS. La prova non include il costo di un inventario reale di applicazioni, richieste di accesso del sistema o volumi remoti. La durata su altri Mac o con archivi differenti può cambiare.
 
 ## Verifiche sulla versione 0.1.0
 

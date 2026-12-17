@@ -9,6 +9,10 @@ Apri `Package.swift` con Xcode e usa il target Tersivo. Il pacchetto richiede Sw
 | Modulo | Responsabilità |
 | --- | --- |
 | [Tersivo](Sources/Tersivo) | Navigazione, stato osservabile, presentazione delle misure, selezione e conferma. |
+| [SmartScan](Sources/TersivoCore/SmartScan.swift) | Sei fasi in sequenza, avanzamento cumulativo, misure e risultati parziali. |
+| [ScanPolicy](Sources/TersivoCore/ScanPolicy.swift) | Criteri per i suggerimenti e verifica delle possibili preferenze orfane. |
+| [SmartPlan](Sources/TersivoCore/SmartPlan.swift) | Categorie, selezione per elemento, conteggi e totale modificabile. |
+| [ScanMotion](Sources/Tersivo/ScanMotion.swift) | Anello, contatori e risultato finale. Le animazioni non governano il motore. |
 | [Scanner](Sources/TersivoCore/Scanner.swift) | Ricerca in sola lettura, filtri, interruzione e limiti per radice. |
 | [AppCatalog](Sources/TersivoCore/AppCatalog.swift) | Inventario dei bundle, controlli di idoneità e associazione dei residui. |
 | [Inspection](Sources/TersivoCore/Inspection.swift) | Identità dei file e impronta dei metadati delle cartelle. |
@@ -26,7 +30,7 @@ open dist/Tersivo.app
 
 - Per i test usa cartelle temporanee univoche, processi simulati e la funzione di spostamento iniettata. I test automatizzati devono lasciare intatti i dati reali dell’utente e il Cestino.
 - Per una nuova regola di scansione aggiungi esempi inclusi ed esclusi, un link simbolico, un file modificato dopo l’anteprima e un caso senza conferma.
-- Conserva la selezione iniziale vuota, la conferma esplicita, il controllo dei percorsi e l’assenza di cancellazioni permanenti. Segnala ogni cambiamento a permessi o dati registrati.
+- Limita la preselezione di Smart Scan ai casi coperti da `Suggestions`. Mantieni vuota la selezione negli strumenti manuali. Preserva la conferma esplicita, il controllo dei percorsi e l’assenza di cancellazioni permanenti. Segnala ogni cambiamento a permessi o dati registrati.
 - Per la UI verifica tema chiaro e scuro, finestra minima, navigazione da tastiera, annullamento e messaggi d’errore. Usa dati dimostrativi per le immagini.
 - Per le prestazioni indica build, Mac, durata, numero di file e metodo di misura. Distingui memoria residente e memoria fisica attribuita al processo.
 
