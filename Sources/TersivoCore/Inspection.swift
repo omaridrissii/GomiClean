@@ -9,8 +9,11 @@ public struct ReviewIssue: LocalizedError, Sendable {
 
 public enum Kind: String, Sendable {
     case cache = "Cache"
+    case systemCache = "Cache di sistema"
     case log = "Log"
+    case temporary = "File temporaneo"
     case large = "File grande"
+    case orphan = "Possibile residuo"
     case application = "Applicazione"
     case residue = "Residuo"
     case data = "Dati dell’app"
@@ -55,14 +58,17 @@ public struct Review: Sendable {
     public let bytes: Int64
     let catalog: AppCatalog?
     let activeIDs: @Sendable () -> Set<String>
+    let orphans: OrphanPolicy?
 
     init(items: [Candidate], app: InstalledApp? = nil, catalog: AppCatalog? = nil,
-         issues: [String] = [], activeIDs: @escaping @Sendable () -> Set<String> = { [] }) {
+         issues: [String] = [], activeIDs: @escaping @Sendable () -> Set<String> = { [] },
+         orphans: OrphanPolicy? = nil) {
         self.items = items
         self.app = app
         self.catalog = catalog
         self.issues = issues
         self.activeIDs = activeIDs
+        self.orphans = orphans
         date = Date()
         bytes = items.reduce(0) { $0 + $1.bytes }
     }

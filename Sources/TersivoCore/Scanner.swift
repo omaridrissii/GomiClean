@@ -7,9 +7,11 @@ public struct Scanner: Sendable {
     private let activeIDs: @Sendable () -> Set<String>
 
     public init() {
-        self.init(home: FileManager.default.homeDirectoryForCurrentUser) {
-            Set(NSWorkspace.shared.runningApplications.compactMap { $0.bundleIdentifier?.lowercased() })
-        }
+        self.init(home: FileManager.default.homeDirectoryForCurrentUser, activeIDs: Self.runningIDs)
+    }
+
+    static func runningIDs() -> Set<String> {
+        Set(NSWorkspace.shared.runningApplications.compactMap { $0.bundleIdentifier?.lowercased() })
     }
 
     init(home: URL, activeIDs: @escaping @Sendable () -> Set<String> = { [] }) {
@@ -21,18 +23,27 @@ public struct Scanner: Sendable {
         let library = home.appendingPathComponent("Library")
         return try scan([(library.appendingPathComponent("Caches"), .cache),
                          (library.appendingPathComponent("Logs"), .log)],
-                        threshold: 1, progress: progress)
+                        threshold: 1) { count, _ in
+            if count.isMultiple(of: 1000) { progress(count) }
+        }
     }
 
     public func large(in folder: URL, minimumBytes: Int64,
                       progress: @Sendable (Int) -> Void = { _ in }) throws -> Review {
+        let root = try personalFolder(folder)
+        guard minimumBytes > 0 else { throw ReviewIssue("La soglia deve essere positiva.") }
+        return try scan([(root, .large)], threshold: minimumBytes) { count, _ in
+            if count.isMultiple(of: 1000) { progress(count) }
+        }
+    }
+
+    func personalFolder(_ folder: URL) throws -> URL {
         let root = folder.standardized
         let prefix = home.pathComponents
         let parts = root.pathComponents
         let relative = parts.dropFirst(prefix.count)
         guard root.isFileURL, parts.starts(with: prefix), !relative.isEmpty,
-              !["library", "applications"].contains(relative.first?.lowercased() ?? ""),
-              minimumBytes > 0 else {
+              !["library", "applications"].contains(relative.first?.lowercased() ?? "") else {
             throw ReviewIssue("Scegli una sottocartella personale, esclusi Libreria e Applicazioni.")
         }
 
@@ -46,11 +57,12 @@ public struct Scanner: Sendable {
                 throw ReviewIssue("Scegli una cartella visibile al di fuori di pacchetti e volumi montati.")
             }
         }
-        return try scan([(root, .large)], threshold: minimumBytes, progress: progress)
+        return root
     }
 
-    private func scan(_ sources: [(URL, Kind)], threshold: Int64,
-                      progress: @Sendable (Int) -> Void) throws -> Review {
+    /// The caller receives inexpensive cumulative counters, never a copy of the results in progress.
+    func scan(_ sources: [(URL, Kind)], threshold: Int64, accepts: (URL) -> Bool = { _ in true },
+              progress: (Int, Int64) -> Void) throws -> Review {
         let now = Date()
         let active = activeIDs()
         let manager = FileManager.default
@@ -58,6 +70,7 @@ public struct Scanner: Sendable {
             .isAliasFileKey, .fileSizeKey, .contentModificationDateKey, .isVolumeKey, .isUbiquitousItemKey]
         var items: [Candidate] = []
         var visited = 0
+        var bytes: Int64 = 0
         var issues: [String] = []
         func report(_ url: URL, _ error: Error) {
             if issues.count < 20 { issues.append("\(url.path) — \(error.localizedDescription)") }
@@ -69,24 +82,27 @@ public struct Scanner: Sendable {
             let root: Stamp
             do {
                 root = try Stamp(base)
-                guard root.isDirectory else { throw ReviewIssue("Percorso non valido.") }
+                guard root.isDirectory, kind != .temporary || root.owner == getuid() else {
+                    throw ReviewIssue("Percorso non valido.")
+                }
             } catch {
                 report(base, error)
                 continue
             }
+            var options: FileManager.DirectoryEnumerationOptions = [.skipsHiddenFiles, .skipsPackageDescendants]
+            if kind == .orphan { options.insert(.skipsSubdirectoryDescendants) }
             guard let files = manager.enumerator(
-                at: base, includingPropertiesForKeys: Array(keys),
-                options: [.skipsHiddenFiles, .skipsPackageDescendants],
+                at: base, includingPropertiesForKeys: Array(keys), options: options,
                 errorHandler: { url, error in report(url, error); return true }
             ) else {
                 report(base, ReviewIssue("Cartella non accessibile."))
                 continue
             }
-            let cutoff = now.addingTimeInterval(-86_400 * (kind == .log ? 30 : 7))
+            let cutoff = now.addingTimeInterval(-86_400 * (kind == .log || kind == .orphan ? 30 : 7))
             while let url = files.nextObject() as? URL {
                 try Task.checkCancellation()
                 visited += 1
-                if visited.isMultiple(of: 1000) { progress(visited) }
+                if visited.isMultiple(of: 100) { progress(visited, bytes) }
                 if visited - startVisited > 250_000 || items.count - startCount >= 5000 {
                     issues.append("\(base.lastPathComponent) — raggiunto il limite di 250.000 elementi esaminati o 5.000 risultati.")
                     break
@@ -95,29 +111,54 @@ public struct Scanner: Sendable {
                     do {
                         let values = try url.resourceValues(forKeys: keys)
                         let name = url.lastPathComponent.lowercased()
-                        let excluded = kind != .large && (name.hasPrefix("com.apple.") ||
-                            name == "apple" || active.contains(name))
-                        if excluded || values.isSymbolicLink != false || values.isVolume == true {
+                        let excluded = kind != .large && Self.excluded(name, active: active)
+                        if excluded || values.isSymbolicLink != false || values.isVolume == true ||
+                            values.isUbiquitousItem == true {
                             if values.isDirectory == true { files.skipDescendants() }
                             return
                         }
                         guard values.isRegularFile == true, values.isAliasFile != true,
-                              values.isUbiquitousItem != true, Int64(values.fileSize ?? 0) >= threshold,
+                              Int64(values.fileSize ?? 0) >= threshold,
                               kind == .large || (values.contentModificationDate ?? now) <= cutoff,
-                              kind != .log || name.hasSuffix(".log") || name.hasSuffix(".log.gz"),
-                              kind != .cache || !Self.protectedSuffixes.contains(where: name.hasSuffix)
-                        else { return }
+                              Self.matches(name, kind: kind), accepts(url) else { return }
                         let stamp = try Stamp(url)
                         guard stamp.device == root.device, stamp.owner == getuid(), stamp.isRegular,
                               stamp.links == 1, stamp.size >= threshold,
                               kind == .large || stamp.modified <= cutoff else { return }
                         items.append(Candidate(url, kind, stamp))
+                        bytes += stamp.size
                     } catch { report(url, error) }
                 }
             }
         }
         try Task.checkCancellation()
+        progress(visited, bytes)
         return Review(items: items.sorted { $0.bytes > $1.bytes }, issues: issues, activeIDs: activeIDs)
+    }
+
+    /// Test a complete path component and its dotted prefixes, so an active
+    /// com.example.Reader also protects com.example.Reader.log and its helpers.
+    static func excluded(_ name: String, active: Set<String>) -> Bool {
+        if name == "apple" || name.hasPrefix("com.apple.") || name.hasPrefix("group.com.apple.") ||
+            name.hasPrefix("io.github.omaridrissii.tersivo") { return true }
+        if active.contains(name) { return true }
+        var component = name[...]
+        while let dot = component.lastIndex(of: ".") {
+            component = component[..<dot]
+            if active.contains(String(component)) { return true }
+        }
+        return false
+    }
+
+    private static func matches(_ name: String, kind: Kind) -> Bool {
+        switch kind {
+        case .cache, .systemCache: !protectedSuffixes.contains(where: name.hasSuffix)
+        case .temporary: name.hasSuffix(".tmp") || name.hasSuffix(".temp")
+        case .log: name.hasSuffix(".log") || name.hasSuffix(".log.gz")
+        case .orphan: name.hasSuffix(".plist")
+        case .large: true
+        default: false
+        }
     }
 
     private static let protectedSuffixes = [".db", ".sqlite", ".sqlite3", "-wal", "-shm",

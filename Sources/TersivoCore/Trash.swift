@@ -3,6 +3,7 @@ import Foundation
 
 public struct Receipt: Sendable {
     public let moved: Int
+    public let movedBytes: Int64
     public let requested: Int
     public let errors: [String]
 }
@@ -91,7 +92,8 @@ public struct Trash: Sendable {
 
     /// The caller must pass the exact selection shown in the confirmation sheet.
     /// No permanent-delete fallback, no elevation, no recursive removal.
-    public func execute(_ review: Review, selection: Set<URL>, confirmed: Bool) throws -> Receipt {
+    public func execute(_ review: Review, selection: Set<URL>, confirmed: Bool,
+                        progress: @Sendable (_ processed: Int, _ movedBytes: Int64) -> Void = { _, _ in }) throws -> Receipt {
         let items = review.items.filter { selection.contains($0.id) }
         guard confirmed, !items.isEmpty, items.count == selection.count else {
             throw ReviewIssue("Selezione assente, non valida o non confermata.")
@@ -111,10 +113,23 @@ public struct Trash: Sendable {
             }
         }
 
-        let active = review.activeIDs()
+        var active = review.activeIDs()
+        var refreshActive = ContinuousClock.now + .seconds(1)
+        var orphanFilter: (@Sendable (URL) -> Bool)?
         var moved = 0
+        var movedBytes: Int64 = 0
         var errors: [String] = []
+        var nextUpdate = ContinuousClock.now + .milliseconds(125)
+        var processed = 0
+        progress(0, 0)
+        defer { progress(processed, movedBytes) }
         for candidate in items {
+            let now = ContinuousClock.now
+            if now >= nextUpdate {
+                progress(processed, movedBytes)
+                nextUpdate = now + .milliseconds(125)
+            }
+            processed += 1
             let url = candidate.url
             do {
                 // Refuse to move even one file if its intent cannot be logged.
@@ -125,9 +140,19 @@ public struct Trash: Sendable {
             }
             let failure: String?
             do {
-                if candidate.kind == .cache || candidate.kind == .log {
-                    if url.pathComponents.contains(where: { active.contains($0.lowercased()) }) {
+                if [.cache, .systemCache, .temporary, .log, .orphan].contains(candidate.kind) {
+                    if ContinuousClock.now >= refreshActive {
+                        active = review.activeIDs()
+                        refreshActive = ContinuousClock.now + .seconds(1)
+                    }
+                    if url.pathComponents.contains(where: { Scanner.excluded($0.lowercased(), active: active) }) {
                         throw ReviewIssue("L’app è in uso. Chiudila e ripeti la scansione.")
+                    }
+                }
+                if candidate.kind == .orphan {
+                    if orphanFilter == nil { orphanFilter = try review.orphans?.currentFilter() }
+                    guard orphanFilter?(url) == true else {
+                        throw ReviewIssue("Preferenze potenzialmente in uso. Ripeti la scansione.")
                     }
                 }
                 try candidate.recheck()
@@ -137,6 +162,7 @@ public struct Trash: Sendable {
                 try move(url)
                 failure = nil
                 moved += 1
+                movedBytes += candidate.bytes
             } catch {
                 failure = error.localizedDescription
                 errors.append("\(url.lastPathComponent) — \(error.localizedDescription)")
@@ -150,6 +176,6 @@ public struct Trash: Sendable {
             // Never remove related data if the app could not be moved.
             if failure != nil && candidate.kind == .application { break }
         }
-        return Receipt(moved: moved, requested: selection.count, errors: errors)
+        return Receipt(moved: moved, movedBytes: movedBytes, requested: selection.count, errors: errors)
     }
 }
