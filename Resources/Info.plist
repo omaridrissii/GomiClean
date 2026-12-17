@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "https://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleName</key><string>Tersivo</string>
+    <key>CFBundleDisplayName</key><string>Tersivo</string>
+    <key>CFBundleIdentifier</key><string>io.github.omaridrissii.Tersivo</string>
+    <key>CFBundleExecutable</key><string>Tersivo</string>
+    <key>CFBundleIconFile</key><string>Tersivo.icns</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+    <key>CFBundleDevelopmentRegion</key><string>it</string>
+    <key>CFBundleShortVersionString</key><string>0.1.0</string>
+    <key>CFBundleVersion</key><string>1</string>
+    <key>LSMinimumSystemVersion</key><string>14.0</string>
+    <key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
+    <key>NSHighResolutionCapable</key><true/>
+    <key>NSPrincipalClass</key><string>NSApplication</string>
+    <key>NSDesktopFolderUsageDescription</key><string>Cerca file grandi nella cartella della Scrivania che hai scelto.</string>
+    <key>NSDocumentsFolderUsageDescription</key><string>Cerca file grandi nella cartella Documenti che hai scelto.</string>
+    <key>NSDownloadsFolderUsageDescription</key><string>Cerca file grandi nella cartella Download che hai scelto.</string>
+</dict>
+</plist>
