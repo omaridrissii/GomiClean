@@ -4,7 +4,7 @@ import Foundation
 
 public struct Scanner: Sendable {
     private let home: URL
-    private let activeIDs: @Sendable () -> Set<String>
+    let activeIDs: @Sendable () -> Set<String>
 
     public init() {
         self.init(home: FileManager.default.homeDirectoryForCurrentUser, activeIDs: Self.runningIDs)
@@ -16,7 +16,7 @@ public struct Scanner: Sendable {
 
     init(home: URL, activeIDs: @escaping @Sendable () -> Set<String> = { [] }) {
         self.home = home.standardized
-        self.activeIDs = activeIDs
+        self.activeIDs = { BundleIDs.protected(activeIDs()) }
     }
 
     public func cleanup(progress: @Sendable (Int) -> Void = { _ in }) throws -> Review {
@@ -155,13 +155,7 @@ public struct Scanner: Sendable {
     static func excluded(_ name: String, active: Set<String>) -> Bool {
         if name == "apple" || name.hasPrefix("com.apple.") || name.hasPrefix("group.com.apple.") ||
             name.hasPrefix("io.github.omaridrissii.gomiclean") || name.hasPrefix("io.github.omaridrissii.tersivo") { return true }
-        if active.contains(name) { return true }
-        var component = name[...]
-        while let dot = component.lastIndex(of: ".") {
-            component = component[..<dot]
-            if active.contains(String(component)) { return true }
-        }
-        return false
+        return BundleIDs.matches(name, protected: active)
     }
 
     private static func matches(_ name: String, kind: Kind) -> Bool {

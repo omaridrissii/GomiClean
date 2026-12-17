@@ -34,6 +34,7 @@ public struct SmartReport: Sendable {
 /// or wait for the interface to finish animating a previous stage.
 public struct SmartScan: Sendable {
     private let home: URL
+    private let scanner: Scanner
     private let systemCaches: URL
     private let temporary: URL?
     private let orphans: OrphanPolicy
@@ -54,17 +55,16 @@ public struct SmartScan: Sendable {
          registered: @escaping @Sendable (String) -> Bool = { _ in false },
          metrics: @escaping @Sendable () async -> SystemMetrics = { SystemMetrics(cpuPercent: 0) }) {
         self.home = home
+        self.scanner = Scanner(home: home, activeIDs: activeIDs)
         self.systemCaches = systemCaches
         self.temporary = temporary
         self.metrics = metrics
         let catalog = AppCatalog(home: home, applications: applications) { [] }
-        orphans = OrphanPolicy(catalog: catalog, activeIDs: { Set(activeIDs().map { $0.lowercased() }) },
-                               registered: registered)
+        orphans = OrphanPolicy(catalog: catalog, activeIDs: scanner.activeIDs, registered: registered)
     }
 
     public func run(progress: @Sendable (ScanProgress) -> Void = { _ in }) async throws -> SmartReport {
         try Task.checkCancellation()
-        let scanner = Scanner(home: home, activeIDs: orphans.activeIDs)
         let library = home.appendingPathComponent("Library")
         var items: [Candidate] = []
         var issues: [String] = []

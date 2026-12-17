@@ -18,14 +18,18 @@ public struct LogEntry: Identifiable, Codable, Sendable {
 
 public struct Journal: Sendable {
     public let file: URL
+    private let redactPaths: Bool
 
-    public init() {
+    public init() { self.init(redactPaths: false) }
+
+    public init(redactPaths: Bool) {
         self.init(directory: FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent("Library/Application Support/GomiClean"))
+            .appendingPathComponent("Library/Application Support/GomiClean"), redactPaths: redactPaths)
     }
 
-    init(directory: URL) {
+    init(directory: URL, redactPaths: Bool = false) {
         file = directory.appendingPathComponent("Operations.jsonl")
+        self.redactPaths = redactPaths
     }
 
     private func handle(writing: Bool) throws -> FileHandle {
@@ -51,13 +55,49 @@ public struct Journal: Sendable {
         return FileHandle(fileDescriptor: fd, closeOnDealloc: true)
     }
 
-    func append(_ url: URL, _ outcome: String, _ detail: String = "") throws {
-        let handle = try handle(writing: true)
-        defer { try? handle.close() }
-        var data = try JSONEncoder().encode(LogEntry(id: UUID(), date: Date(), path: url.path,
-                                                      outcome: outcome, detail: detail))
-        data.append(10)
-        try handle.write(contentsOf: data)
+    /// One descriptor per batch. A replaced, truncated or newly public log
+    /// must stop the batch instead of silently starting a new history.
+    fileprivate struct Writer {
+        private let file: URL
+        private let handle: FileHandle
+        private let redactPaths: Bool
+        private var expected: Stamp
+
+        init(_ journal: Journal) throws {
+            file = journal.file
+            redactPaths = journal.redactPaths
+            handle = try journal.handle(writing: true)
+            expected = try Stamp(descriptor: handle.fileDescriptor)
+            try verify()
+        }
+
+        func verify() throws {
+            guard expected.isRegular, expected.links == 1, expected.owner == getuid(),
+                  expected.mode & 0o077 == 0, expected.mode & S_IWUSR != 0,
+                  try Stamp(file) == expected else {
+                throw ReviewIssue("The activity log changed or is no longer private and writable.")
+            }
+        }
+
+        /// A fresh, random marker links two entries without hashing a path
+        /// or enabling tracking of the same item across different cleanups.
+        func label(for url: URL) -> String {
+            redactPaths ? "Private item \(UUID().uuidString)" : url.path
+        }
+
+        mutating func append(_ label: String, _ outcome: String, kind: Kind, error: String? = nil) throws {
+            // Localized errors can include the filename or the full path.
+            let detail = redactPaths ? kind.rawValue : (error ?? (outcome == "Confirmed" ? kind.rawValue : ""))
+            var data = try JSONEncoder().encode(LogEntry(id: UUID(), date: Date(), path: label,
+                                                         outcome: outcome, detail: detail))
+            data.append(10)
+            try verify()
+            let end = expected.size + Int64(data.count)
+            try handle.write(contentsOf: data)
+            expected = try Stamp(descriptor: handle.fileDescriptor)
+            guard expected.size == end else { throw ReviewIssue("Unexpected activity log length.") }
+            try verify()
+        }
     }
 
     public func recent() throws -> [LogEntry] {
@@ -79,8 +119,10 @@ public struct Trash: Sendable {
     private let journal: Journal
     private let move: @Sendable (URL) throws -> Void
 
-    public init() {
-        self.init(journal: Journal()) {
+    public init() { self.init(redactPaths: false) }
+
+    public init(redactPaths: Bool) {
+        self.init(journal: Journal(redactPaths: redactPaths)) {
             try FileManager.default.trashItem(at: $0, resultingItemURL: nil)
         }
     }
@@ -95,27 +137,36 @@ public struct Trash: Sendable {
     public func execute(_ review: Review, selection: Set<URL>, confirmed: Bool,
                         progress: @Sendable (_ processed: Int, _ movedBytes: Int64) -> Void = { _, _ in }) throws -> Receipt {
         let items = review.items.filter { selection.contains($0.id) }
-        guard confirmed, !items.isEmpty, items.count == selection.count else {
+        guard confirmed, !items.isEmpty, items.count == selection.count,
+              Set(items.map(\.id)) == selection,
+              Set(items.map { $0.stamp.identity }).count == items.count else {
             throw ReviewIssue("Missing, invalid, or unconfirmed selection.")
         }
-        if let app = review.app {
-            guard items.first?.url == app.url, let catalog = review.catalog else {
-                throw ReviewIssue("Select the app to remove its leftovers.")
-            }
+        if let app = review.app, items.first?.url != app.url || review.catalog == nil {
+            throw ReviewIssue("Select the app to remove its leftovers.")
+        }
+        try review.submit()
+        var writer: Journal.Writer
+        do {
+            writer = try Journal.Writer(journal)
+        } catch {
+            return Receipt(moved: 0, movedBytes: 0, requested: selection.count,
+                           errors: ["Cannot open the activity log. No files moved. \(error.localizedDescription)"])
+        }
+        if let app = review.app, let catalog = review.catalog {
             do {
                 let allowed = Set(try catalog.related(to: app) + [app.url])
                 guard selection.isSubset(of: allowed) else {
                     throw ReviewIssue("Related files have changed. Scan again.")
                 }
             } catch {
-                try journal.append(app.url, "Blocked", error.localizedDescription)
+                try writer.append(writer.label(for: app.url), "Blocked", kind: .application, error: error.localizedDescription)
                 throw error
             }
         }
 
         var active = review.activeIDs()
         var refreshActive = ContinuousClock.now + .seconds(1)
-        var orphanFilter: (@Sendable (URL) -> Bool)?
         var moved = 0
         var movedBytes: Int64 = 0
         var errors: [String] = []
@@ -131,9 +182,10 @@ public struct Trash: Sendable {
             }
             processed += 1
             let url = candidate.url
+            let label = writer.label(for: url)
             do {
                 // Refuse to move even one file if its intent cannot be logged.
-                try journal.append(url, "Confirmed", candidate.kind.rawValue)
+                try writer.append(label, "Confirmed", kind: candidate.kind)
             } catch {
                 errors.append("Cannot write to the log. Operation stopped. \(error.localizedDescription)")
                 break
@@ -150,16 +202,18 @@ public struct Trash: Sendable {
                     }
                 }
                 if candidate.kind == .orphan {
-                    if orphanFilter == nil { orphanFilter = try review.orphans?.currentFilter() }
-                    guard orphanFilter?(url) == true else {
+                    guard let filter = try review.orphans?.currentFilter(), filter(url) else {
                         throw ReviewIssue("Preferences may be in use. Scan again.")
                     }
                 }
-                try candidate.recheck()
                 if candidate.kind == .application, let app = review.app {
                     try review.catalog?.validate(app)
+                } else if let app = review.app, let catalog = review.catalog {
+                    try catalog.validateRemovalOfRelatedFiles(for: app)
                 }
-                try move(url)
+                try candidate.recheck()
+                try writer.verify()
+                try review.moveVerified(candidate, using: move)
                 failure = nil
                 moved += 1
                 movedBytes += candidate.bytes
@@ -168,7 +222,8 @@ public struct Trash: Sendable {
                 errors.append("\(url.lastPathComponent) — \(error.localizedDescription)")
             }
             do {
-                try journal.append(url, failure == nil ? "Moved to Trash" : "Not moved", failure ?? "")
+                try writer.append(label, failure == nil ? "Moved to Trash" : "Not moved",
+                                  kind: candidate.kind, error: failure)
             } catch {
                 errors.append("Could not record the outcome. Operation stopped. \(error.localizedDescription)")
                 break

@@ -11,6 +11,34 @@ public struct InstalledApp: Identifiable, Hashable, Sendable {
     public var id: URL { url }
 }
 
+/// A helper can still use its host's settings. Protect dotted parent IDs,
+/// stopping before two-component vendor namespaces such as org.example.
+enum BundleIDs {
+    static func protected(_ ids: some Sequence<String>) -> Set<String> {
+        var result = Set<String>()
+        for id in ids where !id.isEmpty {
+            let key = id.lowercased()
+            result.insert(key)
+            var components = key.split(separator: ".")
+            while components.count > 3 {
+                components.removeLast()
+                result.insert(components.joined(separator: "."))
+            }
+        }
+        return result
+    }
+
+    static func matches(_ name: String, protected: Set<String>) -> Bool {
+        if protected.contains(name) { return true }
+        var component = name[...]
+        while let dot = component.lastIndex(of: ".") {
+            component = component[..<dot]
+            if protected.contains(String(component)) { return true }
+        }
+        return false
+    }
+}
+
 /// Read-only inventory. The caller still needs to snapshot each selected file
 /// and obtain confirmation before sending anything to the Trash.
 public struct AppCatalog: Sendable {
@@ -35,16 +63,42 @@ public struct AppCatalog: Sendable {
     }
 
     public func discover() throws -> [InstalledApp] {
-        let roots = [applications, home.appendingPathComponent("Applications")]
+        try inventory(strict: false)
+    }
+
+    /// Browsing can still show readable bundles. Inferring absence needs
+    /// stronger evidence, so a single gap disables the entire orphan stage.
+    func verifiedIdentifiers() throws -> Set<String> {
+        do {
+            return BundleIDs.protected(try inventory(strict: true).map(\.bundleID))
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            throw CatalogError("The app inventory is incomplete. Possible leftovers were skipped. \(error.localizedDescription)")
+        }
+    }
+
+    private func inventory(strict: Bool) throws -> [InstalledApp] {
+        let userApps = home.appendingPathComponent("Applications")
         var entries: [(url: URL, id: String, version: String)] = []
         var counts: [String: Int] = [:]
         var visited = Set<String>()
 
-        for root in roots where isDirectory(root) {
-            for url in try bundles(in: root) where visited.insert(url.path).inserted {
+        for root in [applications, userApps] {
+            try Task.checkCancellation()
+            do {
+                guard try Stamp(root).isDirectory else { throw CatalogError("Invalid app folder at \(root.path).") }
+            } catch let error as POSIXError where error.code == .ENOENT && root == userApps {
+                continue // ~/Applications is optional. Permission errors and links are not absence.
+            } catch {
+                if strict { throw CatalogError("Cannot verify \(root.path).") }
+                continue
+            }
+            for url in try bundles(in: root, strict: strict) where visited.insert(url.path).inserted {
                 try Task.checkCancellation()
                 let info = readInfo(at: url)
                 let id = info?["CFBundleIdentifier"] as? String ?? ""
+                if strict && !validID(id) { throw CatalogError("Cannot identify \(url.path).") }
                 let version = info?["CFBundleShortVersionString"] as? String
                     ?? info?["CFBundleVersion"] as? String ?? "—"
                 entries.append((url, id, version))
@@ -53,11 +107,11 @@ public struct AppCatalog: Sendable {
         }
 
         let active = running()
-        let activeIDs = Set(active.compactMap { $0.id?.lowercased() })
-        let activePaths = active.compactMap { $0.url?.standardizedFileURL.path.lowercased() }
+        let activeIDs = BundleIDs.protected(active.compactMap(\.id))
+        let activePaths = active.compactMap { $0.url?.path.lowercased() }
         return entries.map { entry in
             let key = entry.id.lowercased()
-            let path = entry.url.standardizedFileURL.path.lowercased()
+            let path = entry.url.path.lowercased()
             let valid = validID(entry.id)
             let reason: String?
             if !valid {
@@ -68,7 +122,7 @@ public struct AppCatalog: Sendable {
                 reason = "This version of the app is protected."
             } else if counts[key, default: 0] > 1 {
                 reason = "Multiple copies share this identifier."
-            } else if activeIDs.contains(key) || activePaths.contains(where: {
+            } else if BundleIDs.matches(key, protected: activeIDs) || activePaths.contains(where: {
                 $0 == path || $0.hasPrefix(path + "/")
             }) {
                 reason = "Quit the app and its processes, then refresh the list."
@@ -95,6 +149,23 @@ public struct AppCatalog: Sendable {
         if let reason = current.blockedReason { throw CatalogError(reason) }
         guard current == app else {
             throw CatalogError("The app has changed. Refresh the list.")
+        }
+    }
+
+    /// After moving the app, a reinstall, another copy or a newly started
+    /// helper must not lose its settings during the rest of the batch.
+    func validateRemovalOfRelatedFiles(for app: InstalledApp) throws {
+        let installed = try inventory(strict: true)
+        let active = running()
+        let protected = BundleIDs.protected(installed.map(\.bundleID) + active.compactMap(\.id))
+        let path = app.url.path.lowercased()
+        let runningInside = active.contains { process in
+            guard let url = process.url?.path.lowercased() else { return false }
+            return url == path || url.hasPrefix(path + "/")
+        }
+        guard !runningInside, !installed.contains(where: { $0.url == app.url }),
+              !BundleIDs.matches(app.bundleID.lowercased(), protected: protected) else {
+            throw CatalogError("An app or helper may still use these files. The related item was kept.")
         }
     }
 
@@ -126,7 +197,7 @@ public struct AppCatalog: Sendable {
         }
     }
 
-    private func bundles(in root: URL, nested: Bool = false) throws -> [URL] {
+    private func bundles(in root: URL, strict: Bool, nested: Bool = false) throws -> [URL] {
         let keys: Set<URLResourceKey> = [.isDirectoryKey, .isSymbolicLinkKey, .isPackageKey]
         let children = try FileManager.default.contentsOfDirectory(
             at: root, includingPropertiesForKeys: Array(keys), options: [.skipsHiddenFiles]
@@ -135,12 +206,22 @@ public struct AppCatalog: Sendable {
         for url in children {
             try Task.checkCancellation()
             guard let values = try? url.resourceValues(forKeys: keys),
-                  values.isDirectory == true, values.isSymbolicLink == false else { continue }
+                  values.isSymbolicLink == false, let directory = values.isDirectory else {
+                if strict { throw CatalogError("Cannot verify \(url.path).") }
+                continue
+            }
+            guard directory else {
+                if strict && url.pathExtension.lowercased() == "app" {
+                    throw CatalogError("Cannot verify \(url.path).")
+                }
+                continue
+            }
             if url.pathExtension.lowercased() == "app" {
                 result.append(url)
-            } else if !nested, values.isPackage == false {
-                do { result += try bundles(in: url, nested: true) }
-                catch is CocoaError { continue } // Unreadable vendor folder.
+            } else if !nested, values.isPackage != true {
+                do { result += try bundles(in: url, strict: strict, nested: true) }
+                catch is CancellationError { throw CancellationError() }
+                catch { if strict { throw error } }
             }
         }
         return result

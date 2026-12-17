@@ -17,7 +17,7 @@ final class ReviewTests: XCTestCase {
 
     override func setUpWithError() throws {
         try files.createDirectory(at: root, withIntermediateDirectories: false)
-        for folder in [home, staging] {
+        for folder in [home, staging, root.appendingPathComponent("Global")] {
             try files.createDirectory(at: folder, withIntermediateDirectories: false)
         }
     }

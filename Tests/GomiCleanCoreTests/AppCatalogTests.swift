@@ -4,7 +4,7 @@ import XCTest
 
 final class AppCatalogTests: XCTestCase {
     private let files = FileManager.default
-    private let home = FileManager.default.temporaryDirectory.resolvingSymlinksInPath()
+    private let home = URL(fileURLWithPath: "/private/tmp")
         .appendingPathComponent("GomiCleanCatalog-\(UUID().uuidString)")
     private let testID = "org.example.Sketchpad"
     private var applications: URL { home.appendingPathComponent("Global") }

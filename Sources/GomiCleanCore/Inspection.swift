@@ -1,6 +1,7 @@
 import CryptoKit
 import Darwin
 import Foundation
+import os
 
 public struct ReviewIssue: LocalizedError, Sendable {
     public let errorDescription: String?
@@ -59,6 +60,9 @@ public struct Review: Sendable {
     let catalog: AppCatalog?
     let activeIDs: @Sendable () -> Set<String>
     let orphans: OrphanPolicy?
+    // Copies of this review share one confirmation, including across tasks.
+    private let submitted = OSAllocatedUnfairLock(initialState: false)
+    private let folders: [String: FileIdentity]
 
     init(items: [Candidate], app: InstalledApp? = nil, catalog: AppCatalog? = nil,
          issues: [String] = [], activeIDs: @escaping @Sendable () -> Set<String> = { [] },
@@ -71,7 +75,50 @@ public struct Review: Sendable {
         self.orphans = orphans
         date = Date()
         bytes = items.reduce(0) { $0 + $1.bytes }
+
+        // Sibling moves legitimately change directory timestamps. Capture the
+        // identity of each distinct ancestor instead, once per preview.
+        var parents = [String: FileIdentity]()
+        for item in items {
+            var parent = item.url.deletingLastPathComponent()
+            while parent.path != "/", parents[parent.path] == nil {
+                guard let stamp = try? Stamp(parent), stamp.isDirectory else { break }
+                parents[parent.path] = stamp.identity
+                parent.deleteLastPathComponent()
+            }
+        }
+        folders = parents
     }
+
+    func submit() throws {
+        try submitted.withLock { used in
+            guard !used else { throw ReviewIssue("This preview was already submitted. Scan again.") }
+            used = true
+        }
+    }
+
+    /// Keep a descriptor open through the path-based move. This narrows the
+    /// final race but cannot make FileManager.trashItem atomic with validation.
+    func moveVerified(_ item: Candidate, using move: (URL) throws -> Void) throws {
+        var parent = item.url.deletingLastPathComponent()
+        while parent.path != "/" {
+            guard let identity = folders[parent.path], try Stamp(parent).identity == identity else {
+                throw ReviewIssue("A parent folder changed after the preview. Scan again.")
+            }
+            parent.deleteLastPathComponent()
+        }
+        let fd = try Stamp.openForInspection(item.url)
+        defer { close(fd) }
+        guard try Stamp(descriptor: fd) == item.stamp, try Stamp(item.url) == item.stamp else {
+            throw ReviewIssue("This item changed before the move. Scan again.")
+        }
+        try move(item.url)
+    }
+}
+
+struct FileIdentity: Hashable, Sendable {
+    let device: dev_t
+    let inode: ino_t
 }
 
 /// Capture identity and nanosecond timestamps through a descriptor. Refuse
@@ -84,14 +131,24 @@ struct Stamp: Equatable, Sendable {
     let links: nlink_t
     let size: off_t
     let mtime, mns, ctime, cns: Int
+    var identity: FileIdentity { FileIdentity(device: device, inode: inode) }
     var isDirectory: Bool { mode & S_IFMT == S_IFDIR }
     var isRegular: Bool { mode & S_IFMT == S_IFREG }
     var modified: Date { Date(timeIntervalSince1970: Double(mtime)) }
 
-    init(_ url: URL) throws {
+    static func openForInspection(_ url: URL) throws -> Int32 {
         let fd = open(url.path, O_EVTONLY | O_NOFOLLOW_ANY | O_CLOEXEC | O_NONBLOCK)
         guard fd >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+        return fd
+    }
+
+    init(_ url: URL) throws {
+        let fd = try Self.openForInspection(url)
         defer { close(fd) }
+        try self.init(descriptor: fd)
+    }
+
+    init(descriptor fd: Int32) throws {
         var info = stat()
         guard fstat(fd, &info) == 0 else { throw POSIXError(.EIO) }
         self.init(info)
