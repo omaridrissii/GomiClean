@@ -30,6 +30,13 @@ open dist/GomiClean.app
 
 To install, quit GomiClean and drag `dist/GomiClean.app` into Applications in Finder. The build script creates an app for your Mac’s architecture, generates the icon sizes and verifies an ad hoc signature. This build has no Developer ID signature or Apple notarization. Open `Package.swift` in Xcode to edit the source.
 
+## Quick access and desktop widgets
+
+- Click **sparkles** in the menu bar for CPU, estimated memory, storage and battery readings. Start a read-only scan with **⇧⌘R** or return to an existing review. **⌘0** opens the main window. Moving files always requires confirmation there.
+- Open **Settings** with **⌘,** to hide the menu item or enable **Live Monitor**. Drag the monitor around the desktop. It pauses when fully covered. With either accessory enabled, closing the window keeps the app available. Use **⌘Q** to quit.
+- For a snapshot that works independently of the app, launch the packaged app once, then Control-click the desktop, choose **Edit Widgets** and search for **GomiClean**. Choose small for free space or medium for memory and available battery information as well. Click to open GomiClean. The timestamp shows when readings were taken. macOS controls refresh times.
+- The WidgetKit extension is bundled by the build script. If macOS omits a locally signed extension from the gallery, use Live Monitor. Running the Swift executable alone does not install a widget.
+
 ## Smart Scan
 
 Click **Start Scan**. GomiClean checks caches, logs, temporary files, Downloads, possible leftovers and system performance in order. You can cancel this read-only scan. If a location is inaccessible or a scan limit is reached, review the partial scan warning.
@@ -53,8 +60,9 @@ Age refers to the last modification. Suggestions exclude files of 500 MB or more
 
 1. Compare the total size of all candidates at the top with the size of your selection at the bottom.
 2. Expand a category to inspect dates, sizes and paths. Use the magnifying glass to reveal an item in Finder. A category checkbox clears its selection or restores its suggestions. Manual items require individual selection.
-3. **Suggested Only** restores the original suggestions. **Deselect All** clears every checkbox.
-4. **Clean Now is the final confirmation.** It moves selected files to Trash, including those in collapsed categories. GomiClean skips changed items and records outcomes in **Activity Log**.
+3. Search by name or path, or switch between **All**, **Selected** and **Manual**. Filtering keeps your selection. If a filter hides selected files, **Clean Now** stays disabled until you reveal them.
+4. **Suggested Only** restores the original suggestions. **Deselect All** clears every checkbox.
+5. **Clean Now is the final confirmation.** It moves selected files to Trash, including those in collapsed categories. GomiClean skips changed items and records outcomes in **Activity Log**.
 
 The final total includes only items actually moved. Restore files in Finder before emptying the Trash. GomiClean never empties it. Physical space reclaimed may differ from logical file sizes due to compression, sparse files and shared APFS blocks.
 
@@ -78,6 +86,6 @@ Start with ordinary permissions. Use **Permissions** to open System Settings if 
 
 When upgrading from Tersivo, previous logs remain in `~/Library/Application Support/Tersivo/`. GomiClean starts a separate log and macOS may ask you to grant permissions again.
 
-The private local log at `~/Library/Application Support/GomiClean/Operations.jsonl` contains dates, full paths, confirmations and outcomes. It has no automatic rotation. The viewer reads up to 500 entries from the last 512 KiB. Keep the log private. If logging fails, moves stop.
+The private local log at `~/Library/Application Support/GomiClean/Operations.jsonl` stores dates, categories, confirmations and outcomes. New entries use random item labels by default. Turn off **Hide file paths in new log entries** to include full paths and error details. Older entries remain unchanged. It has no automatic rotation. The viewer reads up to 500 entries from the last 512 KiB. Keep the log private. If logging fails, moves stop.
 
 [Design, safety and benchmarks](docs/Design.md) · [Contributing](CONTRIBUTING.md) · [Icon and prompt](docs/Icon.md) · [MIT license](LICENSE)

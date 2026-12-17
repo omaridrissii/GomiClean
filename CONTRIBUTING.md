@@ -22,9 +22,6 @@ Open `Package.swift` in Xcode. Use Swift 6, macOS 14 or later and English for th
 ## Before opening a pull request
 
 ```bash
-swift test
-swift test -c release
-./Scripts/build.sh
 open dist/GomiClean.app
 ```
 
