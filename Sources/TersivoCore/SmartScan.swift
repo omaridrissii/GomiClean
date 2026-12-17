@@ -89,7 +89,7 @@ public struct SmartScan: Sendable {
                     sources = [(library.appendingPathComponent("Logs"), .log)]
                 case .temporary:
                     guard let temporary else {
-                        throw ReviewIssue("Cartella temporanea personale non verificabile.")
+                        throw ReviewIssue("Cannot verify the user’s temporary folder.")
                     }
                     sources = [(temporary, .temporary)]
                 case .large:

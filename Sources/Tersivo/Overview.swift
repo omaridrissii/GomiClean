@@ -33,17 +33,17 @@ private struct Dashboard: View {
             GeometryReader { proxy in
                 Landscape()
                 VStack(spacing: 0) {
-                    Text("Scansione intelligente")
+                    Text("Smart Scan")
                         .font(.system(size: 36, weight: .bold)).tracking(-0.9)
                         .accessibilityAddTraits(.isHeader)
-                    Text("Trova lo spazio recuperabile e controlla le prestazioni del Mac.")
+                    Text("Find space to reclaim and check your Mac’s performance.")
                         .font(.system(size: 15)).foregroundStyle(.primary.opacity(0.75))
                         .padding(.top, 10)
                     Button { store.scan() } label: {
-                        Label("Avvia scansione", systemImage: "sparkles")
+                        Label("Start Scan", systemImage: "sparkles")
                     }
                     .buttonStyle(ActionStyle()).padding(.top, 26)
-                    .help("Analizza cache, log, file temporanei, Download, preferenze e risorse")
+                    .help("Check caches, logs, temporary files, Downloads, preferences, and resources")
                 }
                 .foregroundStyle(scheme == .dark ? .white : Color(hex: 0x182749))
                 .position(x: proxy.size.width * 0.5, y: proxy.size.height * 0.355)
@@ -62,29 +62,29 @@ private struct ResourceStrip: View {
         let m = store.metrics
         VStack(spacing: 18) {
             HStack(spacing: 9) {
-                Text("Stato del Mac").font(.system(size: 19, weight: .semibold))
+                Text("Mac Status").font(.system(size: 19, weight: .semibold))
                 Circle().fill(phase == .active ? Color.lagoon : .secondary.opacity(0.5)).frame(width: 7, height: 7)
-                    .help(phase == .active ? "Aggiornamento attivo" : "Aggiornamento in pausa")
+                    .help(phase == .active ? "Live updates" : "Updates paused")
                 Spacer()
                 if let battery = m.batteryPercent {
                     Label("\(battery)%", systemImage: m.charging == true
                           ? "battery.100.bolt" : "battery.\(Int((Double(battery) / 25).rounded()) * 25)")
                         .font(.system(size: 13, weight: .medium)).foregroundStyle(.secondary)
-                        .help(m.charging == true ? "In carica" : "Livello della batteria")
+                        .help(m.charging == true ? "Charging" : "Battery level")
                 }
             }
             HStack(spacing: 14) {
-                GaugeCard(title: "CPU in uso", symbol: "cpu", tint: .iris,
+                GaugeCard(title: "CPU usage", symbol: "cpu", tint: .iris,
                           reading: m.cpuPercent.map { "\(Int($0.rounded()))%" } ?? "—",
                           fraction: (m.cpuPercent ?? 0) / 100)
-                GaugeCard(title: "Memoria in uso", symbol: "memorychip", tint: .orchid,
+                GaugeCard(title: "Memory used", symbol: "memorychip", tint: .orchid,
                           reading: sizeText(m.memoryUsed),
                           fraction: Double(m.memoryUsed ?? 0) / Double(max(1, m.memoryTotal ?? 1)))
-                    .help("RAM fisica stimata su \(sizeText(m.memoryTotal))")
-                GaugeCard(title: "Disco libero", symbol: "internaldrive", tint: .lagoon,
+                    .help("Estimated physical memory used out of \(sizeText(m.memoryTotal))")
+                GaugeCard(title: "Free space", symbol: "internaldrive", tint: .lagoon,
                           reading: sizeText(m.diskAvailable),
                           fraction: Double(m.diskAvailable ?? 0) / Double(max(1, m.diskTotal ?? 1)))
-                    .help("Disponibile sul volume da \(sizeText(m.diskTotal))")
+                    .help("Available on a \(sizeText(m.diskTotal)) volume")
             }
         }
         .padding(.horizontal, 32)

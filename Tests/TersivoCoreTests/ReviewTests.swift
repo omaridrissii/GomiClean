@@ -102,7 +102,7 @@ final class ReviewTests: XCTestCase {
         XCTAssertEqual(receipt.errors.count, 1)
         XCTAssertTrue(files.fileExists(atPath: replaced.path))
         XCTAssertFalse(files.fileExists(atPath: intact.path))
-        XCTAssertEqual(try journal.recent().first { $0.path == replaced.path }?.outcome, "Non spostato")
+        XCTAssertEqual(try journal.recent().first { $0.path == replaced.path }?.outcome, "Not moved")
     }
 
     func testConfirmationAndExactSelectionAreRequiredBeforeWritingJournal() throws {
@@ -122,7 +122,7 @@ final class ReviewTests: XCTestCase {
         XCTAssertTrue(receipt.errors.isEmpty)
         XCTAssertTrue(files.fileExists(atPath: url("Videos/unselected").path))
         let log = try journal.recent()
-        XCTAssertEqual(log.map(\.outcome), ["Nel Cestino", "Confermato"])
+        XCTAssertEqual(log.map(\.outcome), ["Moved to Trash", "Confirmed"])
         XCTAssertEqual(log.map(\.path), [file.path, file.path])
         let attrs = try files.attributesOfItem(atPath: journal.file.path)
         XCTAssertEqual(attrs[.posixPermissions] as? Int, 0o600)
@@ -198,7 +198,7 @@ final class ReviewTests: XCTestCase {
         let app = try XCTUnwrap(review.app)
         try files.copyItem(at: app.url, to: url("Applications/Copy.app"))
         XCTAssertThrowsError(try execute(review))
-        XCTAssertEqual(try journal.recent().map(\.outcome), ["Bloccato"])
+        XCTAssertEqual(try journal.recent().map(\.outcome), ["Blocked"])
         XCTAssertTrue(review.items.allSatisfy { files.fileExists(atPath: $0.url.path) })
     }
 

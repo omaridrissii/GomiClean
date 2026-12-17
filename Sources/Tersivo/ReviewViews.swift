@@ -13,26 +13,26 @@ struct FileBrowser: View {
                         .help(folder.path)
                     Spacer(minLength: 0)
                     threshold
-                    Button("Cambia cartella…") { store.chooseFolder() }
+                    Button("Change Folder…") { store.chooseFolder() }
                     Button { store.findLarge(in: folder) } label: {
-                        Label("Ripeti ricerca", systemImage: "arrow.clockwise")
-                    }.labelStyle(.iconOnly).help("Ripeti ricerca")
+                        Label("Scan again", systemImage: "arrow.clockwise")
+                    }.labelStyle(.iconOnly).help("Scan again")
                 }
                 Results(store: store, review: review)
             }
         } else {
-            EmptyState(symbol: "folder.fill", title: "Trova i file più grandi",
-                       detail: "Scegli una cartella personale, ad esempio Download.\nLa ricerca esclude Libreria, Applicazioni e pacchetti.") {
+            EmptyState(symbol: "folder.fill", title: "Find large files",
+                       detail: "Choose a personal folder such as Downloads.\nLibrary, Applications, and packages are excluded.") {
                 HStack(spacing: 16) {
                     threshold
-                    Button("Scegli cartella…") { store.chooseFolder() }.prominent()
+                    Button("Choose Folder…") { store.chooseFolder() }.prominent()
                 }.controlSize(.large)
             }
         }
     }
 
     private var threshold: some View {
-        Picker("Da", selection: $store.minimumMB) {
+        Picker("Min.", selection: $store.minimumMB) {
             ForEach([100, 250, 500, 1000, 5000], id: \.self) { value in
                 Text(sizeText(Int64(value) * 1_000_000)).tag(value)
             }
@@ -55,7 +55,7 @@ struct Applications: View {
                         store.removal = nil
                         store.resetSelection()
                     } label: {
-                        Label("Indietro", systemImage: "chevron.left")
+                        Label("Back", systemImage: "chevron.left")
                     }.keyboardShortcut(.cancelAction)
                     Divider().frame(height: 22)
                     AppIcon(url: app.url)
@@ -65,17 +65,17 @@ struct Applications: View {
                     }.lineLimit(1).truncationMode(.middle)
                     Spacer()
                     Text(sizeText(review.bytes)).font(.title3.weight(.semibold)).monospacedDigit()
-                        .help("Dimensione dell’app e dei file correlati")
+                        .help("Size of the app and related files")
                 }
-                Text("Seleziona prima l’app. Controlla nel Finder le cartelle correlate prima di includerle. Potrebbero contenere progetti e impostazioni.")
+                Text("Select the app first. Check related folders in Finder before including them. They may contain projects and settings.")
                     .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true).lineSpacing(2)
                 Results(store: store, review: review)
             } else if let apps = store.apps {
                 catalog(apps)
             } else {
-                EmptyState(symbol: "square.stack.3d.up", title: "Applicazioni installate",
-                           detail: "Aggiorna l’elenco per esaminare le app e i file correlati.") {
-                    Button("Mostra applicazioni") { store.refreshApps() }.prominent()
+                EmptyState(symbol: "square.stack.3d.up", title: "Installed apps",
+                           detail: "Refresh the list to review apps and related files.") {
+                    Button("Show Apps") { store.refreshApps() }.prominent()
                 }
             }
         }
@@ -90,20 +90,20 @@ struct Applications: View {
         let visible = availableOnly ? available : matches
         return VStack(spacing: 16) {
             HStack(spacing: 12) {
-                searchField("Nome o identificativo", text: $store.search)
-                Picker("Applicazioni", selection: $availableOnly) {
-                    Text("Tutte (\(matches.count))").tag(false)
-                    Text("Esaminabili (\(available.count))").tag(true)
+                searchField("Name or bundle ID", text: $store.search)
+                Picker("Applications", selection: $availableOnly) {
+                    Text("All (\(matches.count))").tag(false)
+                    Text("Eligible (\(available.count))").tag(true)
                 }.labelsHidden().pickerStyle(.segmented).frame(width: 245)
                 Button { store.refreshApps() } label: {
-                    Label("Aggiorna", systemImage: "arrow.clockwise")
-                }.labelStyle(.iconOnly).controlSize(.large).help("Aggiorna elenco")
+                    Label("Refresh", systemImage: "arrow.clockwise")
+                }.labelStyle(.iconOnly).controlSize(.large).help("Refresh list")
             }
             if visible.isEmpty {
-                EmptyState(symbol: "magnifyingglass", title: "Nessuna applicazione",
-                           detail: "Modifica la ricerca o aggiorna l’elenco.") {
+                EmptyState(symbol: "magnifyingglass", title: "No apps found",
+                           detail: "Change your search or refresh the list.") {
                     if !store.search.isEmpty || availableOnly {
-                        Button("Mostra tutte") { store.search = ""; availableOnly = false }
+                        Button("Show All") { store.search = ""; availableOnly = false }
                     }
                 }
             } else {
@@ -127,15 +127,15 @@ struct Applications: View {
                                     Image(systemName: "lock").foregroundStyle(.secondary)
                                         .accessibilityLabel(reason).help(reason)
                                 } else {
-                                    Button("Esamina") { store.analyze(app) }
-                                        .accessibilityLabel("Esamina \(app.name)")
+                                    Button("Review") { store.analyze(app) }
+                                        .accessibilityLabel("Review \(app.name)")
                                 }
                             }.padding(.horizontal, 18).frame(height: 65).modifier(RowHighlight())
                             if app.id != visible.last?.id { Divider().padding(.leading, 70) }
                         }
                     }
                 }.clipShape(RoundedRectangle(cornerRadius: 16)).surface()
-                Label("Se l’app offre un programma di disinstallazione, usalo per rimuovere anche servizi ed estensioni.",
+                Label("If the app has its own uninstaller, use it to remove services and extensions too.",
                       systemImage: "info.circle")
                     .font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -180,8 +180,8 @@ private struct RowHighlight: ViewModifier {
         TextField(prompt, text: text).textFieldStyle(.plain)
         if !text.wrappedValue.isEmpty {
             Button { text.wrappedValue = "" } label: {
-                Label("Cancella ricerca", systemImage: "xmark.circle.fill")
-            }.labelStyle(.iconOnly).buttonStyle(.plain).foregroundStyle(.secondary).help("Cancella ricerca")
+                Label("Clear search", systemImage: "xmark.circle.fill")
+            }.labelStyle(.iconOnly).buttonStyle(.plain).foregroundStyle(.secondary).help("Clear search")
         }
     }.padding(.horizontal, 12).frame(height: 36).surface(11)
 }
@@ -212,39 +212,39 @@ private struct Results: View {
         VStack(spacing: 14) {
             if !review.issues.isEmpty {
                 Button { issues = true } label: {
-                    Label("Scansione parziale · Vedi avvisi", systemImage: "exclamationmark.triangle")
+                    Label("Partial scan · View warnings", systemImage: "exclamationmark.triangle")
                 }.sheet(isPresented: $issues) {
                     VStack(alignment: .leading, spacing: 16) {
-                        Text("Scansione parziale").font(.title2.bold())
-                        Text("Se l’accesso è negato, controlla la sezione Permessi.").foregroundStyle(.secondary)
+                        Text("Partial scan").font(.title2.bold())
+                        Text("If access is denied, check Permissions.").foregroundStyle(.secondary)
                         List(review.issues.indices, id: \.self) { i in
                             Text(review.issues[i]).textSelection(.enabled).padding(.vertical, 4)
                         }
                         HStack {
                             Spacer()
-                            Button("Chiudi") { issues = false }.keyboardShortcut(.cancelAction)
+                            Button("Close") { issues = false }.keyboardShortcut(.cancelAction)
                         }
                     }.padding(24).frame(width: 550, height: 380)
                 }
             }
             if review.items.isEmpty {
-                EmptyState(symbol: "magnifyingglass", title: "Nessun file trovato",
-                           detail: "Nelle posizioni esaminate nessun file rispetta i criteri.") { EmptyView() }
+                EmptyState(symbol: "magnifyingglass", title: "No files found",
+                           detail: "No files in the scanned locations match your criteria.") { EmptyView() }
             } else {
                 let visible = store.search.isEmpty ? review.items : review.items.filter {
                     $0.url.path.localizedCaseInsensitiveContains(store.search)
                 }
                 if review.app == nil {
                     HStack(spacing: 14) {
-                        searchField("Filtra per nome o percorso", text: $store.search)
-                        Text("\(visible.count) di \(review.items.count) file").foregroundStyle(.secondary)
-                        Text(sizeText(review.bytes)).font(.headline).help("Totale dei file trovati")
+                        searchField("Filter by name or path", text: $store.search)
+                        Text("\(visible.count) of \(review.items.count) files").foregroundStyle(.secondary)
+                        Text(sizeText(review.bytes)).font(.headline).help("Total size of matching files")
                     }
                 }
                 if visible.isEmpty {
-                    EmptyState(symbol: "magnifyingglass", title: "Nessun risultato",
-                               detail: "Modifica il filtro per trovare altri file.") {
-                        Button("Mostra tutti i file") { store.search = "" }
+                    EmptyState(symbol: "magnifyingglass", title: "No results",
+                               detail: "Change the filter to find other files.") {
+                        Button("Show All Files") { store.search = "" }
                     }
                 } else {
                     ScrollView {
@@ -272,17 +272,17 @@ private struct Results: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(sizeText(bytes)).monospacedDigit().font(.title3.weight(.semibold))
                 HStack(spacing: 5) {
-                    Text(count == 1 ? "1 selezionato" : "\(count) selezionati")
+                    Text(count == 1 ? "1 selected" : "\(count) selected")
                     if hidden > 0 {
-                        Text(hidden == 1 ? "· 1 nascosto dal filtro" : "· \(hidden) nascosti dal filtro")
+                        Text(hidden == 1 ? "· 1 hidden by filter" : "· \(hidden) hidden by filter")
                     }
                 }.font(.subheadline).foregroundStyle(.secondary)
             }
             if count > 0 {
-                Button("Deseleziona tutto") { store.selection = [] }.buttonStyle(.link)
+                Button("Deselect All") { store.selection = [] }.buttonStyle(.link)
             }
             Spacer()
-            Button("Rivedi selezione…") { store.ask(review) }.prominent()
+            Button("Review Selection…") { store.ask(review) }.prominent()
                 .disabled(count == 0 || (review.app.map { !store.selection.contains($0.url) } ?? false))
         }
     }
@@ -314,14 +314,14 @@ private struct Results: View {
                     }.lineLimit(1)
                 }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
             }.toggleStyle(.checkbox).disabled(!enabled)
-                .help(enabled ? item.url.path : "Seleziona prima l’app")
+                .help(enabled ? item.url.path : "Select the app first")
             Text(item.modified, format: .dateTime.day().month().year()).font(.subheadline)
                 .foregroundStyle(.secondary).fixedSize()
             Text(sizeText(item.bytes)).monospacedDigit().fontWeight(.medium)
                 .frame(minWidth: 75, alignment: .trailing).fixedSize()
             Button { NSWorkspace.shared.activateFileViewerSelecting([item.url]) } label: {
-                Label("Mostra nel Finder", systemImage: "magnifyingglass")
-            }.labelStyle(.iconOnly).buttonStyle(.borderless).help("Mostra nel Finder")
+                Label("Show in Finder", systemImage: "magnifyingglass")
+            }.labelStyle(.iconOnly).buttonStyle(.borderless).help("Show in Finder")
         }.padding(.horizontal, 18).frame(height: 64).modifier(RowHighlight(selected: checked.wrappedValue))
     }
 }
@@ -336,15 +336,15 @@ struct Confirmation: View {
             HStack(spacing: 14) {
                 SymbolTile(name: "trash", tint: .red, side: 46)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Spostare nel Cestino?").font(.title2.bold())
+                    Text("Move to Trash?").font(.title2.bold())
                     let count = pending.items.count
-                    Text("\(count == 1 ? "1 elemento" : "\(count) elementi") · \(sizeText(pending.total))")
+                    Text("\(count == 1 ? "1 item" : "\(count) items") · \(sizeText(pending.total))")
                         .monospacedDigit().foregroundStyle(.secondary)
                 }
             }
             Text(pending.review.app != nil
-                 ? "Le cartelle selezionate verranno spostate con tutto il contenuto, inclusi eventuali documenti e impostazioni."
-                 : "Se la cartella è sincronizzata, la modifica può propagarsi ad altri dispositivi. Controlla i file prima di confermare.")
+                 ? "Selected folders will move with all their contents, including any documents and settings."
+                 : "Changes to a synced folder may affect other devices. Check the files before confirming.")
                 .fixedSize(horizontal: false, vertical: true).lineSpacing(2)
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 12) {
@@ -358,11 +358,11 @@ struct Confirmation: View {
                     }
                 }.padding(16)
             }.clipShape(RoundedRectangle(cornerRadius: 12)).surface(12)
-            Text("Tersivo non svuoterà il Cestino.").foregroundStyle(.secondary)
+            Text("Tersivo won’t empty the Trash.").foregroundStyle(.secondary)
             HStack {
                 Spacer()
-                Button("Annulla") { dismiss() }.keyboardShortcut(.cancelAction)
-                Button("Sposta nel Cestino", role: .destructive) { store.confirm(pending) }
+                Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
+                Button("Move to Trash", role: .destructive) { store.confirm(pending) }
                     .buttonStyle(.borderedProminent).tint(.red)
             }.controlSize(.large)
         }.padding(24).frame(width: 550, height: 440)

@@ -34,7 +34,7 @@ public struct Journal: Sendable {
             if !FileManager.default.fileExists(atPath: folder.path) {
                 guard try Stamp(folder.deletingLastPathComponent()).isDirectory,
                       mkdir(folder.path, 0o700) == 0 else {
-                    throw ReviewIssue("Impossibile creare la cartella del registro.")
+                    throw ReviewIssue("Cannot create the activity log folder.")
                 }
             }
         }
@@ -46,7 +46,7 @@ public struct Journal: Sendable {
         guard fstat(fd, &stats) == 0, stats.st_mode & S_IFMT == S_IFREG,
               stats.st_uid == getuid(), stats.st_nlink == 1, stats.st_mode & 0o077 == 0 else {
             close(fd)
-            throw ReviewIssue("Il registro non è un file privato dell’utente.")
+            throw ReviewIssue("The log must be a private file owned by the current user.")
         }
         return FileHandle(fileDescriptor: fd, closeOnDealloc: true)
     }
@@ -96,19 +96,19 @@ public struct Trash: Sendable {
                         progress: @Sendable (_ processed: Int, _ movedBytes: Int64) -> Void = { _, _ in }) throws -> Receipt {
         let items = review.items.filter { selection.contains($0.id) }
         guard confirmed, !items.isEmpty, items.count == selection.count else {
-            throw ReviewIssue("Selezione assente, non valida o non confermata.")
+            throw ReviewIssue("Missing, invalid, or unconfirmed selection.")
         }
         if let app = review.app {
             guard items.first?.url == app.url, let catalog = review.catalog else {
-                throw ReviewIssue("Per rimuovere i residui seleziona anche l’app.")
+                throw ReviewIssue("Select the app to remove its leftovers.")
             }
             do {
                 let allowed = Set(try catalog.related(to: app) + [app.url])
                 guard selection.isSubset(of: allowed) else {
-                    throw ReviewIssue("I file correlati sono cambiati. Ripeti l’analisi.")
+                    throw ReviewIssue("Related files have changed. Scan again.")
                 }
             } catch {
-                try journal.append(app.url, "Bloccato", error.localizedDescription)
+                try journal.append(app.url, "Blocked", error.localizedDescription)
                 throw error
             }
         }
@@ -133,9 +133,9 @@ public struct Trash: Sendable {
             let url = candidate.url
             do {
                 // Refuse to move even one file if its intent cannot be logged.
-                try journal.append(url, "Confermato", candidate.kind.rawValue)
+                try journal.append(url, "Confirmed", candidate.kind.rawValue)
             } catch {
-                errors.append("Registro non scrivibile. Operazione interrotta. \(error.localizedDescription)")
+                errors.append("Cannot write to the log. Operation stopped. \(error.localizedDescription)")
                 break
             }
             let failure: String?
@@ -146,13 +146,13 @@ public struct Trash: Sendable {
                         refreshActive = ContinuousClock.now + .seconds(1)
                     }
                     if url.pathComponents.contains(where: { Scanner.excluded($0.lowercased(), active: active) }) {
-                        throw ReviewIssue("L’app è in uso. Chiudila e ripeti la scansione.")
+                        throw ReviewIssue("This app is in use. Quit it and scan again.")
                     }
                 }
                 if candidate.kind == .orphan {
                     if orphanFilter == nil { orphanFilter = try review.orphans?.currentFilter() }
                     guard orphanFilter?(url) == true else {
-                        throw ReviewIssue("Preferenze potenzialmente in uso. Ripeti la scansione.")
+                        throw ReviewIssue("Preferences may be in use. Scan again.")
                     }
                 }
                 try candidate.recheck()
@@ -168,9 +168,9 @@ public struct Trash: Sendable {
                 errors.append("\(url.lastPathComponent) — \(error.localizedDescription)")
             }
             do {
-                try journal.append(url, failure == nil ? "Nel Cestino" : "Non spostato", failure ?? "")
+                try journal.append(url, failure == nil ? "Moved to Trash" : "Not moved", failure ?? "")
             } catch {
-                errors.append("Esito non registrato. Operazione interrotta. \(error.localizedDescription)")
+                errors.append("Could not record the outcome. Operation stopped. \(error.localizedDescription)")
                 break
             }
             // Never remove related data if the app could not be moved.

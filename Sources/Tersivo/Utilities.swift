@@ -5,14 +5,14 @@ struct Permissions: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                section("folder.fill", tint: .iris, title: "File e cartelle",
-                        detail: "La scansione cerca file grandi in Download. Se macOS nega l’accesso, verifica i permessi di Tersivo in Privacy e Sicurezza.",
+                section("folder.fill", tint: .iris, title: "Files and Folders",
+                        detail: "Smart Scan looks for large files in Downloads. If macOS denies access, check Tersivo’s permissions under Privacy & Security.",
                         anchor: "Privacy_FilesAndFolders")
-                section("lock.shield.fill", tint: .orchid, title: "Accesso completo al disco",
-                        detail: "È facoltativo e include dati privati. Valutalo solo se alcuni percorsi restano inaccessibili. Dopo aver aggiunto Tersivo, riapri l’app e ripeti la scansione.",
+                section("lock.shield.fill", tint: .orchid, title: "Full Disk Access",
+                        detail: "This optional permission includes private data. Consider it only if some paths remain inaccessible. After adding Tersivo, reopen the app and scan again.",
                         anchor: "Privacy_AllFiles")
-                section("hand.raised.fill", tint: .lagoon, title: "Dati locali",
-                        detail: "Tersivo non richiede privilegi di amministratore. I percorsi e gli esiti delle operazioni confermate restano nel registro su questo Mac.")
+                section("hand.raised.fill", tint: .lagoon, title: "Local data",
+                        detail: "Tersivo requires no administrator privileges. Paths and outcomes of confirmed actions stay in the local activity log.")
             }.padding(.vertical, 1)
         }
     }
@@ -30,8 +30,8 @@ struct Permissions: View {
                             NSWorkspace.shared.open(url)
                         }
                     } label: {
-                        Label("Apri Impostazioni di Sistema", systemImage: "arrow.up.forward.square")
-                    }.accessibilityLabel("Apri \(title) nelle Impostazioni di Sistema")
+                        Label("Open System Settings", systemImage: "arrow.up.forward.square")
+                    }.accessibilityLabel("Open \(title) in System Settings")
                         .padding(.top, 4)
                 }
             }.frame(maxWidth: .infinity, alignment: .leading)
@@ -45,8 +45,8 @@ struct History: View {
 
     var body: some View {
         if store.entries.isEmpty {
-            EmptyState(symbol: "clock.arrow.circlepath", title: "Registro vuoto",
-                       detail: "Qui trovi le conferme e gli esiti degli spostamenti nel Cestino.") { EmptyView() }
+            EmptyState(symbol: "clock.arrow.circlepath", title: "No activity yet",
+                       detail: "Confirmations and outcomes of moves to Trash will appear here.") { EmptyView() }
         } else {
             let entries = store.entries.filter {
                 search.isEmpty || $0.path.localizedCaseInsensitiveContains(search)
@@ -54,15 +54,15 @@ struct History: View {
             }
             VStack(spacing: 16) {
                 HStack(spacing: 14) {
-                    searchField("Cerca per percorso o esito", text: $search)
+                    searchField("Search by path or outcome", text: $search)
                     Button { NSWorkspace.shared.activateFileViewerSelecting([Journal().file]) } label: {
-                        Label("Mostra nel Finder", systemImage: "folder")
+                        Label("Show in Finder", systemImage: "folder")
                     }.controlSize(.large)
                 }
                 if entries.isEmpty {
-                    EmptyState(symbol: "magnifyingglass", title: "Nessuna voce trovata",
-                               detail: "Prova con un altro percorso o esito.") {
-                        Button("Mostra tutte") { search = "" }
+                    EmptyState(symbol: "magnifyingglass", title: "No entries found",
+                               detail: "Try a different path or outcome.") {
+                        Button("Show All") { search = "" }
                     }
                 } else {
                     ScrollView {
@@ -74,7 +74,7 @@ struct History: View {
                         }
                     }.clipShape(RoundedRectangle(cornerRadius: 16)).surface()
                 }
-                Label("Fino a 500 voci locali, dalla più recente.", systemImage: "lock")
+                Label("Up to 500 local entries, newest first.", systemImage: "lock")
                     .font(.subheadline).foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -87,8 +87,8 @@ private struct HistoryRow: View {
 
     private var status: (name: String, tint: Color) {
         switch entry.outcome {
-        case "Nel Cestino": ("trash", .lagoon)
-        case "Confermato": ("checkmark", .iris)
+        case "Moved to Trash": ("trash", .lagoon)
+        case "Confirmed": ("checkmark", .iris)
         default: ("exclamationmark.triangle", .orange)
         }
     }

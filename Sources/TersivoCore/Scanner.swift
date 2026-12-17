@@ -31,7 +31,7 @@ public struct Scanner: Sendable {
     public func large(in folder: URL, minimumBytes: Int64,
                       progress: @Sendable (Int) -> Void = { _ in }) throws -> Review {
         let root = try personalFolder(folder)
-        guard minimumBytes > 0 else { throw ReviewIssue("La soglia deve essere positiva.") }
+        guard minimumBytes > 0 else { throw ReviewIssue("The size threshold must be positive.") }
         return try scan([(root, .large)], threshold: minimumBytes) { count, _ in
             if count.isMultiple(of: 1000) { progress(count) }
         }
@@ -44,7 +44,7 @@ public struct Scanner: Sendable {
         let relative = parts.dropFirst(prefix.count)
         guard root.isFileURL, parts.starts(with: prefix), !relative.isEmpty,
               !["library", "applications"].contains(relative.first?.lowercased() ?? "") else {
-            throw ReviewIssue("Scegli una sottocartella personale, esclusi Libreria e Applicazioni.")
+            throw ReviewIssue("Choose a folder inside your home folder, excluding Library and Applications.")
         }
 
         var path = home
@@ -54,7 +54,7 @@ public struct Scanner: Sendable {
             let values = try path.resourceValues(forKeys: [.isPackageKey, .isHiddenKey, .isVolumeKey])
             guard !part.hasPrefix("."), stamp.isDirectory, values.isPackage == false,
                   values.isHidden == false, values.isVolume != true else {
-                throw ReviewIssue("Scegli una cartella visibile al di fuori di pacchetti e volumi montati.")
+                throw ReviewIssue("Choose a visible folder outside packages and mounted volumes.")
             }
         }
         return root
@@ -81,7 +81,7 @@ public struct Scanner: Sendable {
             do {
                 root = try Stamp(base)
                 guard root.isDirectory, kind != .temporary || root.owner == getuid() else {
-                    throw ReviewIssue("Percorso non valido.")
+                    throw ReviewIssue("Invalid path.")
                 }
             } catch {
                 report(base, error)
@@ -93,7 +93,7 @@ public struct Scanner: Sendable {
                 at: base, includingPropertiesForKeys: [], options: options,
                 errorHandler: { url, error in report(url, error); return true }
             ) else {
-                report(base, ReviewIssue("Cartella non accessibile."))
+                report(base, ReviewIssue("Folder inaccessible."))
                 continue
             }
             let cutoff = now.addingTimeInterval(-86_400 * (kind == .log || kind == .orphan ? 30 : 7))
@@ -102,7 +102,7 @@ public struct Scanner: Sendable {
                 visited += 1
                 if visited.isMultiple(of: 100) { progress(visited, bytes) }
                 if visited - startVisited > 250_000 || items.count - startCount >= 5000 {
-                    issues.append("\(base.lastPathComponent) — raggiunto il limite di 250.000 elementi esaminati o 5.000 risultati.")
+                    issues.append("\(base.lastPathComponent) — reached the limit of 250,000 items checked or 5,000 results.")
                     break
                 }
                 autoreleasepool {

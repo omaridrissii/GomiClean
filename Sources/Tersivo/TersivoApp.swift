@@ -20,8 +20,8 @@ final class Lifecycle: NSObject, NSApplicationDelegate {
 }
 
 enum Page: String, CaseIterable, Identifiable {
-    case overview = "Smart Scan", apps = "Applicazioni"
-    case large = "File grandi", history = "Registro", access = "Permessi"
+    case overview = "Smart Scan", apps = "Applications"
+    case large = "Large Files", history = "Activity Log", access = "Permissions"
 
     var id: Self { self }
 
@@ -99,7 +99,7 @@ final class Store {
         if destination == .apps { refreshApps() }
         if destination == .history {
             entries = []
-            run("Lettura del registro…", work: { try Journal().recent() }) { self.entries = $0 }
+            run("Reading activity log…", work: { try Journal().recent() }) { self.entries = $0 }
         }
     }
 
@@ -129,7 +129,7 @@ final class Store {
                 return
             } catch {
                 if phase == .scanning || phase == .cleaning { resetScan() }
-                notice = Notice(title: "Operazione interrotta", message: error.localizedDescription)
+                notice = Notice(title: "Operation interrupted", message: error.localizedDescription)
             }
         }
     }
@@ -159,7 +159,7 @@ final class Store {
                 self.scanProgress = progress
             }
         }
-        run("Scansione", id: id, priority: .userInitiated, work: {
+        run("Scanning", id: id, priority: .userInitiated, work: {
             let report = try await engine.run(progress: update)
             try Task.checkCancellation()
             return SmartPlan(report)
@@ -188,7 +188,7 @@ final class Store {
         requested = selection.count
         large = nil
         apps = nil
-        run("Pulizia", id: id, work: {
+        run("Cleaning", id: id, work: {
             try trash.execute(review, selection: selection, confirmed: true, progress: update)
         }) { result in
             self.plan = nil
@@ -204,8 +204,8 @@ final class Store {
         picker.allowsMultipleSelection = false
         picker.canCreateDirectories = false
         picker.directoryURL = folder ?? FileManager.default.homeDirectoryForCurrentUser
-        picker.message = "Seleziona una sottocartella personale, esclusi Libreria e Applicazioni."
-        picker.prompt = "Analizza"
+        picker.message = "Choose a folder inside your home folder, excluding Library and Applications."
+        picker.prompt = "Scan"
         guard picker.runModal() == .OK, let url = picker.url else { return }
         findLarge(in: url)
     }
@@ -222,18 +222,18 @@ final class Store {
                 self.processed = value
             }
         }
-        run("Ricerca dei file grandi…", id: id, work: {
+        run("Looking for large files…", id: id, work: {
             try TersivoCore.Scanner().large(in: url, minimumBytes: threshold, progress: report)
         }) { self.large = $0 }
     }
 
     func refreshApps() {
         apps = nil
-        run("Elenco delle applicazioni…", work: { try AppCatalog().discover() }) { self.apps = $0 }
+        run("Listing applications…", work: { try AppCatalog().discover() }) { self.apps = $0 }
     }
 
     func analyze(_ app: InstalledApp) {
-        run("Verifica di \(app.name)…", work: { try AppCatalog().preview(app) }) {
+        run("Checking \(app.name)…", work: { try AppCatalog().preview(app) }) {
             self.resetSelection()
             self.removal = $0
         }
@@ -255,15 +255,15 @@ final class Store {
         large = nil
         removal = nil
         apps = nil
-        run("Verifica e spostamento nel Cestino…", work: {
+        run("Checking items and moving them to Trash…", work: {
             try Trash().execute(pending.review, selection: selection, confirmed: true)
         }) { result in
             let errors = result.errors.prefix(4).joined(separator: "\n")
             self.notice = Notice(
-                title: "Nel Cestino \(result.moved) di \(result.requested)",
+                title: "Moved \(result.moved) of \(result.requested) to Trash",
                 message: errors.isEmpty
-                    ? "Puoi ripristinare gli elementi dal Cestino. Lo spazio si libera quando lo svuoti dal Finder."
-                    : "\(errors)\nConsulta il registro per i dettagli."
+                    ? "You can restore items from the Trash. Space becomes available when you empty it in Finder."
+                    : "\(errors)\nCheck the activity log for details."
             )
         }
     }

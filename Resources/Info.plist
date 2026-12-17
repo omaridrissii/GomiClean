@@ -9,15 +9,15 @@
     <key>CFBundleIconFile</key><string>Tersivo.icns</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
-    <key>CFBundleDevelopmentRegion</key><string>it</string>
+    <key>CFBundleDevelopmentRegion</key><string>en</string>
     <key>CFBundleShortVersionString</key><string>0.2.0</string>
     <key>CFBundleVersion</key><string>2</string>
     <key>LSMinimumSystemVersion</key><string>14.0</string>
     <key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
     <key>NSHighResolutionCapable</key><true/>
     <key>NSPrincipalClass</key><string>NSApplication</string>
-    <key>NSDesktopFolderUsageDescription</key><string>Cerca file grandi nella cartella della Scrivania che hai scelto.</string>
-    <key>NSDocumentsFolderUsageDescription</key><string>Cerca file grandi nella cartella Documenti che hai scelto.</string>
-    <key>NSDownloadsFolderUsageDescription</key><string>Smart Scan cerca file da almeno 500 MB in Download. Scegli tu quali spostare nel Cestino.</string>
+    <key>NSDesktopFolderUsageDescription</key><string>Find large files in the Desktop folder you selected.</string>
+    <key>NSDocumentsFolderUsageDescription</key><string>Find large files in the Documents folder you selected.</string>
+    <key>NSDownloadsFolderUsageDescription</key><string>Smart Scan checks Downloads for files of 500 MB or more. You choose which files move to Trash.</string>
 </dict>
 </plist>

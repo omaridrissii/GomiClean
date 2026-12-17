@@ -61,17 +61,17 @@ public struct AppCatalog: Sendable {
             let valid = validID(entry.id)
             let reason: String?
             if !valid {
-                reason = "Pacchetto illeggibile o identificativo non valido."
+                reason = "Unreadable bundle or invalid identifier."
             } else if key == "com.apple" || key.hasPrefix("com.apple.") {
-                reason = "Le app Apple sono protette."
+                reason = "Apple apps are protected."
             } else if key == "io.github.omaridrissii.tersivo" {
-                reason = "Tersivo non può rimuovere sé stesso."
+                reason = "Tersivo cannot remove itself."
             } else if counts[key, default: 0] > 1 {
-                reason = "Più copie condividono lo stesso identificativo."
+                reason = "Multiple copies share this identifier."
             } else if activeIDs.contains(key) || activePaths.contains(where: {
                 $0 == path || $0.hasPrefix(path + "/")
             }) {
-                reason = "Chiudi l’app e i suoi processi, poi aggiorna l’elenco."
+                reason = "Quit the app and its processes, then refresh the list."
             } else {
                 reason = nil
             }
@@ -90,11 +90,11 @@ public struct AppCatalog: Sendable {
     /// cannot reuse eligibility from a previous scan.
     public func validate(_ app: InstalledApp) throws {
         guard let current = try discover().first(where: { $0.url == app.url }) else {
-            throw CatalogError("L’app non è più disponibile. Aggiorna l’elenco.")
+            throw CatalogError("This app is no longer available. Refresh the list.")
         }
         if let reason = current.blockedReason { throw CatalogError(reason) }
         guard current == app else {
-            throw CatalogError("L’app è cambiata. Aggiorna l’elenco.")
+            throw CatalogError("The app has changed. Refresh the list.")
         }
     }
 

@@ -5,23 +5,23 @@ private extension Kind {
     var presentation: (title: String, symbol: String, tint: Color, detail: String) {
         switch self {
         case .cache:
-            ("Cache delle app", "square.3.layers.3d", .iris,
-             "File di almeno 7 giorni. La ricostruzione delle cache può richiedere nuovi download.")
+            ("App caches", "square.3.layers.3d", .iris,
+             "Files at least 7 days old. Rebuilding caches may require new downloads.")
         case .systemCache:
-            ("Cache di sistema", "internaldrive", .blue,
-             "Solo file di tua proprietà in /Library/Caches. Verifica gli elementi condivisi con altre app.")
+            ("System caches", "internaldrive", .blue,
+             "Only files you own in /Library/Caches. Check items shared with other apps.")
         case .log:
-            ("Registri", "doc.text", .orchid,
-             "Log di almeno 30 giorni. Conservali se stai diagnosticando un problema.")
+            ("Logs", "doc.text", .orchid,
+             "Logs at least 30 days old. Keep them if you’re troubleshooting.")
         case .temporary:
-            ("File temporanei", "clock", .lagoon,
-             "File .tmp e .temp di almeno 7 giorni. Chiudi le app interessate prima di procedere.")
+            ("Temporary files", "clock", .lagoon,
+             "Files ending in .tmp or .temp that are at least 7 days old. Quit related apps before proceeding.")
         case .large:
-            ("File grandi", "folder", .orange,
-             "File da 500 MB in Download. Verifica gli originali e le eventuali copie sincronizzate.")
+            ("Large Files", "folder", .orange,
+             "Files of 500 MB or more in Downloads. Check originals and synced copies.")
         case .orphan:
-            ("Possibili residui", "puzzlepiece.extension", .pink,
-             "Preferenze di almeno 30 giorni senza un’app identificata. Potrebbero essere ancora utili.")
+            ("Possible leftovers", "puzzlepiece.extension", .pink,
+             "Preferences at least 30 days old with no matching app found. You may still need them.")
         default:
             (rawValue, "doc", .secondary, "")
         }
@@ -42,19 +42,19 @@ struct Summary: View {
             header.padding(.bottom, 18)
             if review.items.isEmpty {
                 EmptyState(symbol: review.issues.isEmpty ? "checkmark" : "exclamationmark.triangle",
-                           title: "Nessun file da proporre",
-                           detail: "Non ci sono elementi da spostare nelle posizioni esaminate.") {
-                    Button("Fine") { store.resetScan() }.buttonStyle(ActionStyle(compact: true))
+                           title: "No files to suggest",
+                           detail: "There’s nothing to move in the locations scanned.") {
+                    Button("Done") { store.resetScan() }.buttonStyle(ActionStyle(compact: true))
                 }
             } else {
                 HStack(spacing: 12) {
-                    Text("Risultati").font(.headline)
-                    Text("·  \(review.items.count.formatted()) file").foregroundStyle(.secondary)
+                    Text("Results").font(.headline)
+                    Text("·  \(review.items.count.formatted()) files").foregroundStyle(.secondary)
                     Spacer()
-                    Button("Solo suggeriti") { store.plan?.restoreSuggestions() }
+                    Button("Suggested Only") { store.plan?.restoreSuggestions() }
                         .disabled(plan.selected == plan.report.suggested)
                     Divider().frame(height: 13)
-                    Button("Deseleziona tutto") { store.plan?.clear() }.disabled(plan.selected.isEmpty)
+                    Button("Deselect All") { store.plan?.clear() }.disabled(plan.selected.isEmpty)
                 }.buttonStyle(.link).padding(.bottom, 12)
 
                 categories
@@ -65,16 +65,16 @@ struct Summary: View {
         .frame(maxWidth: 1050, maxHeight: 850)
         .sheet(isPresented: $issues) {
             VStack(alignment: .leading, spacing: 15) {
-                Text("Scansione parziale").font(.title2.bold())
-                Text("Alcuni percorsi o file sono stati esclusi. Puoi controllare i permessi e ripetere la scansione.")
+                Text("Partial scan").font(.title2.bold())
+                Text("Some paths or files were skipped. Check permissions and run the scan again.")
                     .foregroundStyle(.secondary)
                 List(review.issues.indices, id: \.self) { i in
                     Text(review.issues[i]).textSelection(.enabled).padding(.vertical, 4)
                 }
                 HStack {
-                    Button("Permessi") { issues = false; store.show(.access) }
+                    Button("Permissions") { issues = false; store.show(.access) }
                     Spacer()
-                    Button("Chiudi") { issues = false }.keyboardShortcut(.cancelAction)
+                    Button("Close") { issues = false }.keyboardShortcut(.cancelAction)
                 }
             }.padding(24).frame(width: 580, height: 410)
         }
@@ -84,29 +84,29 @@ struct Summary: View {
         let m = plan.report.metrics
         return VStack(alignment: .leading, spacing: 15) {
             HStack {
-                Text("Riepilogo scansione").font(.system(size: 26, weight: .bold)).accessibilityAddTraits(.isHeader)
+                Text("Scan summary").font(.system(size: 26, weight: .bold)).accessibilityAddTraits(.isHeader)
                 Spacer()
                 if !review.issues.isEmpty {
                     Button { issues = true } label: {
-                        Label("Scansione parziale", systemImage: "exclamationmark.triangle.fill")
+                        Label("Partial scan", systemImage: "exclamationmark.triangle.fill")
                             .foregroundStyle(.orange)
                     }.buttonStyle(.plain)
                 }
-                Button { store.scan() } label: { Label("Ripeti", systemImage: "arrow.clockwise") }
-                    .help("Avvia una nuova scansione")
+                Button { store.scan() } label: { Label("Rescan", systemImage: "arrow.clockwise") }
+                    .help("Start a new scan")
                 Button { store.resetScan() } label: { Image(systemName: "xmark") }
-                    .help("Chiudi il riepilogo").accessibilityLabel("Chiudi il riepilogo")
+                    .help("Close summary").accessibilityLabel("Close summary")
             }
             HStack(alignment: .center, spacing: 20) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Spazio recuperabile stimato").font(.system(size: 13, weight: .medium)).foregroundStyle(.secondary)
+                    Text("Estimated reclaimable space").font(.system(size: 13, weight: .medium)).foregroundStyle(.secondary)
                     ByteCounter(bytes: review.bytes)
                         .font(.system(size: 35, weight: .bold, design: .rounded))
                 }
                 Spacer()
                 snapshot("CPU", "cpu", m.cpuPercent.map { "\(Int($0.rounded()))%" } ?? "—")
                 Divider().frame(height: 36)
-                snapshot("Memoria", "memorychip", sizeText(m.memoryUsed))
+                snapshot("Memory", "memorychip", sizeText(m.memoryUsed))
             }
             .padding(.vertical, 15).padding(.horizontal, 20)
             .background(LinearGradient(colors: [Color.iris.opacity(0.13), Color.orchid.opacity(0.06)],
@@ -118,7 +118,7 @@ struct Summary: View {
         VStack(alignment: .leading, spacing: 6) {
             Label(title, systemImage: symbol).font(.system(size: 12, weight: .medium)).foregroundStyle(.secondary)
             Text(value).font(.system(size: 18, weight: .semibold, design: .rounded))
-        }.frame(minWidth: 75, alignment: .leading).help("Lettura durante la scansione")
+        }.frame(minWidth: 75, alignment: .leading).help("Sampled during the scan")
     }
 
     private var categories: some View {
@@ -157,12 +157,12 @@ struct Summary: View {
         return HStack(spacing: 13) {
             if selectable {
                 checkButton(count > 0, partial: count > 0 && count < group.items.count,
-                            label: count == 0 ? "Seleziona suggeriti in \(info.title)" : "Deseleziona \(info.title)") {
+                            label: count == 0 ? "Select suggestions in \(info.title)" : "Deselect \(info.title)") {
                     store.plan?.toggleGroup(kind)
                 }
             } else {
                 Image(systemName: group.items.isEmpty ? "minus" : "hand.raised")
-                    .foregroundStyle(.secondary).frame(width: 19).help("Esamina i file singolarmente")
+                    .foregroundStyle(.secondary).frame(width: 19).help("Review files individually")
             }
             Button {
                 withAnimation(reduceMotion ? nil : .snappy(duration: 0.22)) {
@@ -174,11 +174,11 @@ struct Summary: View {
                     Text(info.title).font(.system(size: 14, weight: .semibold))
                     Spacer(minLength: 4)
                     Group {
-                        if group.items.isEmpty { Text("Nessun file") }
-                        else if count == 1 && group.items.count == 1 { Text("1 selezionato") }
-                        else if count > 0 { Text("Selezionati · \(count.formatted()) di \(group.items.count.formatted())") }
-                        else if group.suggestedCount == 0 { Text("Da verificare · \(group.items.count.formatted())") }
-                        else { Text("\(group.items.count.formatted()) file") }
+                        if group.items.isEmpty { Text("No files") }
+                        else if count == 1 && group.items.count == 1 { Text("1 selected") }
+                        else if count > 0 { Text("\(count.formatted()) of \(group.items.count.formatted()) selected") }
+                        else if group.suggestedCount == 0 { Text("Review · \(group.items.count.formatted())") }
+                        else { Text("\(group.items.count.formatted()) files") }
                     }.font(.system(size: 12)).foregroundStyle(.secondary)
                     Text(sizeText(group.bytes)).fontWeight(.medium).monospacedDigit()
                         .frame(minWidth: 80, alignment: .trailing)
@@ -199,21 +199,21 @@ struct Summary: View {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 7) {
                     ByteCounter(bytes: plan.selectedBytes).font(.system(size: 20, weight: .semibold, design: .rounded))
-                    Text(plan.selected.count == 1 ? "·  1 selezionato" : "·  \(plan.selected.count.formatted()) selezionati")
+                    Text(plan.selected.count == 1 ? "·  1 selected" : "·  \(plan.selected.count.formatted()) selected")
                         .foregroundStyle(.secondary)
                 }
                 if plan.manualCount > 0 {
-                    Text(plan.manualCount == 1 ? "Sposterai nel Cestino anche un elemento scelto manualmente."
-                         : "Sposterai nel Cestino anche \(plan.manualCount) elementi scelti manualmente.")
+                    Text(plan.manualCount == 1 ? "One manually selected item will also move to Trash."
+                         : "\(plan.manualCount) manually selected items will also move to Trash.")
                         .font(.callout).fixedSize(horizontal: false, vertical: true)
                 } else {
-                    Text("Solo i file selezionati verranno spostati nel Cestino.").font(.callout).foregroundStyle(.secondary)
+                    Text("Only selected files will move to Trash.").font(.callout).foregroundStyle(.secondary)
                 }
             }
             Spacer(minLength: 4)
-            Button { store.cleanNow() } label: { Label("Pulisci ora", systemImage: "trash") }
+            Button { store.cleanNow() } label: { Label("Clean Now", systemImage: "trash") }
                 .buttonStyle(ActionStyle(compact: true)).disabled(plan.selected.isEmpty)
-                .accessibilityHint("Conferma e sposta i file selezionati nel Cestino")
+                .accessibilityHint("Confirm and move selected files to Trash")
         }
     }
 }
@@ -235,7 +235,7 @@ private struct RowHighlight: ViewModifier {
             .animation(.easeOut(duration: 0.13), value: checked)
     }
     .buttonStyle(.plain).help(label).accessibilityLabel(label)
-    .accessibilityValue(partial ? "Parziale" : checked ? "Selezionato" : "Non selezionato")
+    .accessibilityValue(partial ? "Partial" : checked ? "Selected" : "Not selected")
 }
 
 private struct FileChoice: View {
@@ -251,7 +251,7 @@ private struct FileChoice: View {
                 VStack(alignment: .leading, spacing: 4) {
                     HStack {
                         Text(item.url.lastPathComponent).fontWeight(.medium)
-                        Text(suggested ? "Suggerito" : "Manuale").font(.caption).foregroundStyle(.secondary).fixedSize()
+                        Text(suggested ? "Suggested" : "Manual").font(.caption).foregroundStyle(.secondary).fixedSize()
                     }
                     Text(shortPath(item.url)).font(.caption).foregroundStyle(.secondary)
                 }
@@ -262,7 +262,7 @@ private struct FileChoice: View {
             Text(sizeText(item.bytes)).monospacedDigit().frame(minWidth: 80, alignment: .trailing)
             Button { NSWorkspace.shared.activateFileViewerSelecting([item.url]) } label: {
                 Image(systemName: "magnifyingglass").frame(width: 14)
-            }.buttonStyle(.plain).help("Mostra nel Finder")
+            }.buttonStyle(.plain).help("Show in Finder")
         }
         .padding(.leading, 50).padding(.trailing, 18).frame(height: 54)
         .background(Color.iris.opacity(checked ? 0.05 : 0.015)).modifier(RowHighlight())

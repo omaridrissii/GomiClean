@@ -4,12 +4,12 @@ import TersivoCore
 extension ScanStage {
     var title: String {
         switch self {
-        case .caches: "Cache delle app e di sistema"
-        case .logs: "Registri delle applicazioni"
-        case .temporary: "File temporanei"
-        case .large: "File grandi in Download"
-        case .orphans: "Possibili residui delle app"
-        case .performance: "Memoria e prestazioni"
+        case .caches: "App and system caches"
+        case .logs: "Application logs"
+        case .temporary: "Temporary files"
+        case .large: "Large files in Downloads"
+        case .orphans: "Possible app leftovers"
+        case .performance: "Memory and performance"
         }
     }
 
@@ -83,25 +83,25 @@ struct ProgressScene: View {
         VStack(spacing: 0) {
             Spacer()
             Radar(fraction: fraction, icon: cleaning ? "trash" : event.stage.symbol, live: live)
-            Text(cleaning ? "Pulizia in corso" : event.stage.title)
+            Text(cleaning ? "Cleaning up" : event.stage.title)
                 .font(.system(size: 26, weight: .semibold))
                 .id(cleaning ? -1 : index)
                 .transition(.opacity.combined(with: .offset(y: live ? 6 : 0)))
                 .animation(live ? .easeOut(duration: 0.18) : nil, value: index)
                 .padding(.top, 22)
-            Text(cleaning ? "\(store.processed.formatted()) di \(store.requested.formatted()) elementi verificati"
-                 : "Fase \(index + 1) di \(ScanStage.allCases.count)   ·   \(event.visited.formatted()) elementi esaminati")
+            Text(cleaning ? "Checked \(store.processed.formatted()) of \(store.requested.formatted()) items"
+                 : "Step \(index + 1) of \(ScanStage.allCases.count)   ·   \(event.visited.formatted()) items checked")
                 .font(.system(size: 14)).foregroundStyle(.secondary).padding(.top, 9)
             ByteCounter(bytes: cleaning ? store.movedBytes : event.bytes, live: true)
                 .font(.system(size: 36, weight: .bold, design: .rounded)).padding(.top, 38)
-            Text(cleaning ? "Spostati nel Cestino" : "Spazio individuato")
+            Text(cleaning ? "Moved to Trash" : "Potential savings")
                 .foregroundStyle(.secondary).padding(.top, 3)
             Group {
                 if !cleaning {
-                    Button("Annulla scansione") { store.cancel() }
+                    Button("Cancel Scan") { store.cancel() }
                         .keyboardShortcut(.cancelAction).controlSize(.large)
                 } else {
-                    Text("Lo spazio si libera quando svuoti il Cestino.").foregroundStyle(.secondary)
+                    Text("Empty the Trash to reclaim space.").foregroundStyle(.secondary)
                 }
             }.frame(height: 40).padding(.top, 34)
             Spacer()
@@ -238,19 +238,19 @@ struct Completion: View {
             }.frame(width: 164, height: 164)
                 .scaleEffect(appeared || reduceMotion ? 1 : 0.76)
                 .onAppear { withAnimation(.spring(duration: 0.52, bounce: 0.36)) { appeared = true } }
-            Text(complete ? "Mac pulito!" : "Controlla il risultato")
+            Text(complete ? "Cleanup complete!" : "Review the results")
                 .font(.system(size: 30, weight: .bold)).padding(.bottom, 10)
             ByteCounter(bytes: receipt.movedBytes).font(.system(size: 44, weight: .bold, design: .rounded))
-            Text("Nel Cestino \(receipt.moved.formatted()) di \(receipt.requested.formatted()) elementi")
+            Text("Moved \(receipt.moved.formatted()) of \(receipt.requested.formatted()) items to Trash")
                 .font(.headline)
-            Text("Lo spazio sarà disponibile dopo lo svuotamento del Cestino.")
+            Text("Space becomes available when you empty the Trash.")
                 .foregroundStyle(.secondary)
             if let error = receipt.errors.first {
                 Text(error).font(.callout).lineLimit(2).foregroundStyle(.orange).help(error)
             }
             HStack(spacing: 22) {
-                Button("Apri registro") { store.show(.history) }.buttonStyle(.link)
-                Button("Fine") { store.resetScan() }.buttonStyle(ActionStyle(compact: true))
+                Button("Open Activity Log") { store.show(.history) }.buttonStyle(.link)
+                Button("Done") { store.resetScan() }.buttonStyle(ActionStyle(compact: true))
             }.padding(.top, 24)
             Spacer()
         }

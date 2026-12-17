@@ -67,10 +67,10 @@ struct Workspace: View {
                         ProgressView().controlSize(.large)
                         Text(job).font(.title3.bold())
                         if store.processed > 0 {
-                            Text("\(store.processed.formatted()) elementi esaminati").foregroundStyle(.secondary)
+                            Text("\(store.processed.formatted()) items checked").foregroundStyle(.secondary)
                         }
                         if !store.writing {
-                            Button("Annulla") { store.cancel() }.keyboardShortcut(.cancelAction)
+                            Button("Cancel") { store.cancel() }.keyboardShortcut(.cancelAction)
                         }
                     }
                 } else {
@@ -102,7 +102,7 @@ private struct Sidebar: View {
             }
             .padding(.leading, 7).padding(.bottom, 25)
             item(.overview)
-            Text("Strumenti").font(.system(size: 12, weight: .semibold)).foregroundStyle(.secondary)
+            Text("Tools").font(.system(size: 12, weight: .semibold)).foregroundStyle(.secondary)
                 .padding(.top, 22).padding(.leading, 13).padding(.bottom, 4)
             item(.apps)
             item(.large)

@@ -9,14 +9,14 @@ public struct ReviewIssue: LocalizedError, Sendable {
 
 public enum Kind: String, Sendable {
     case cache = "Cache"
-    case systemCache = "Cache di sistema"
+    case systemCache = "System caches"
     case log = "Log"
-    case temporary = "File temporaneo"
-    case large = "File grande"
-    case orphan = "Possibile residuo"
-    case application = "Applicazione"
-    case residue = "Residuo"
-    case data = "Dati dell’app"
+    case temporary = "Temporary file"
+    case large = "Large file"
+    case orphan = "Possible leftover"
+    case application = "Application"
+    case residue = "Leftover"
+    case data = "App data"
 }
 
 public struct Candidate: Identifiable, Sendable {
@@ -43,7 +43,7 @@ public struct Candidate: Identifiable, Sendable {
         let now = try Stamp(url)
         guard stamp == now, digest == (try Tree.inspect(url, stamp: now)?.digest),
               try Stamp(url) == stamp else {
-            throw ReviewIssue("Elemento cambiato dopo l’anteprima. Ripeti l’analisi.")
+            throw ReviewIssue("This item changed after the preview. Scan again.")
         }
     }
 }
@@ -125,20 +125,20 @@ struct Tree {
 
         func visit(_ folder: URL, depth: Int) throws {
             try Task.checkCancellation()
-            guard depth <= 128 else { throw ReviewIssue("Troppi livelli di cartelle.") }
+            guard depth <= 128 else { throw ReviewIssue("Too many nested folders.") }
             let children = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
             for child in children.sorted(by: { $0.path < $1.path }) {
                 try Task.checkCancellation()
                 count += 1
-                guard count <= 400_000 else { throw ReviewIssue("Pacchetto troppo esteso per la verifica.") }
+                guard count <= 400_000 else { throw ReviewIssue("The package is too large to verify.") }
                 var info = stat()
                 guard lstat(child.path, &info) == 0, info.st_dev == stamp.device else {
-                    throw ReviewIssue("Contenuto non verificabile in \(folder.lastPathComponent).")
+                    throw ReviewIssue("Cannot verify the contents of \(folder.lastPathComponent).")
                 }
                 let s = Stamp(info)
                 hash.update(data: Data("\(child.path)\0\(s)\0".utf8))
                 if s.isDirectory {
-                    guard try Stamp(child) == s else { throw ReviewIssue("La cartella è cambiata.") }
+                    guard try Stamp(child) == s else { throw ReviewIssue("The folder has changed.") }
                     try visit(child, depth: depth + 1)
                 } else if s.isRegular {
                     bytes += s.size
@@ -161,7 +161,7 @@ public extension AppCatalog {
                 let isData = url.deletingLastPathComponent().lastPathComponent == "Application Support"
                 let kind: Kind = url == app.url ? .application : (isData ? .data : .residue)
                 let tree = try Tree.inspect(url, stamp: stamp)
-                guard try Stamp(url) == stamp else { throw ReviewIssue("Cartella modificata durante la verifica.") }
+                guard try Stamp(url) == stamp else { throw ReviewIssue("The folder changed during verification.") }
                 items.append(Candidate(url, kind, stamp, tree: tree))
             } catch {
                 if url == app.url || error is CancellationError { throw error }
