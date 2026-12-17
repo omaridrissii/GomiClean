@@ -2,11 +2,11 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "https://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <key>CFBundleName</key><string>Tersivo</string>
-    <key>CFBundleDisplayName</key><string>Tersivo</string>
-    <key>CFBundleIdentifier</key><string>io.github.omaridrissii.Tersivo</string>
-    <key>CFBundleExecutable</key><string>Tersivo</string>
-    <key>CFBundleIconFile</key><string>Tersivo.icns</string>
+    <key>CFBundleName</key><string>GomiClean</string>
+    <key>CFBundleDisplayName</key><string>GomiClean</string>
+    <key>CFBundleIdentifier</key><string>io.github.omaridrissii.GomiClean</string>
+    <key>CFBundleExecutable</key><string>GomiClean</string>
+    <key>CFBundleIconFile</key><string>GomiClean.icns</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
     <key>CFBundleDevelopmentRegion</key><string>en</string>

@@ -1,5 +1,5 @@
 import SwiftUI
-import TersivoCore
+import GomiCleanCore
 
 struct Overview: View {
     let store: Store

@@ -1,11 +1,11 @@
 import Foundation
 import XCTest
-@testable import TersivoCore
+@testable import GomiCleanCore
 
 final class AppCatalogTests: XCTestCase {
     private let files = FileManager.default
     private let home = FileManager.default.temporaryDirectory.resolvingSymlinksInPath()
-        .appendingPathComponent("TersivoCatalog-\(UUID().uuidString)")
+        .appendingPathComponent("GomiCleanCatalog-\(UUID().uuidString)")
     private let testID = "org.example.Sketchpad"
     private var applications: URL { home.appendingPathComponent("Global") }
     private var catalog: AppCatalog { AppCatalog(home: home, applications: applications) { [] } }
@@ -31,7 +31,7 @@ final class AppCatalogTests: XCTestCase {
 
     func testProtectedAndUntrustedIdentifiersAreNeverEligible() throws {
         let ids = [
-            "CoM.Apple.Calendar", "io.github.omaridrissii.Tersivo", "org.example/../../../Documents",
+            "CoM.Apple.Calendar", "io.github.omaridrissii.GomiClean", "io.github.omaridrissii.Tersivo", "org.example/../../../Documents",
             "", "..", "org..example", "org.example.", "org.*", "org.example%2Fetc", "org.ex\u{0}tra"
         ]
         for (index, id) in ids.enumerated() {

@@ -1,5 +1,5 @@
-<p align="center"><img src="Resources/Tersivo.png" width="100" alt="Tersivo icon"></p>
-<h1 align="center">Tersivo</h1>
+<p align="center"><img src="Resources/GomiClean.png" width="100" alt="GomiClean icon"></p>
+<h1 align="center">GomiClean</h1>
 <p align="center">Review what takes up space on your Mac and choose what goes to Trash.</p>
 <p align="center">
   <img alt="macOS 14+" src="https://img.shields.io/badge/macOS-14%2B-252733">
@@ -7,11 +7,11 @@
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-4258DD"></a>
 </p>
 
-Tersivo is a native SwiftUI utility for macOS. Find old caches and logs, inspect large files, remove apps and review related files. Everything runs locally, with no accounts, telemetry, background services or third-party dependencies.
+GomiClean is a native SwiftUI utility for macOS. Find old caches and logs, inspect large files, remove apps and review related files. Everything runs locally, with no accounts, telemetry, background services or third-party dependencies.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/Dashboard-dark.png">
-  <img src="docs/Dashboard.png" alt="Tersivo dashboard showing Smart Scan, CPU, memory and free space">
+  <img src="docs/Dashboard.png" alt="GomiClean dashboard showing Smart Scan, CPU, memory and free space">
 </picture>
 
 *Screenshots use sample data. [Light mode](docs/Dashboard.png) · [Dark mode](docs/Dashboard-dark.png)*
@@ -21,18 +21,18 @@ Tersivo is a native SwiftUI utility for macOS. Find old caches and logs, inspect
 Use macOS 14 or later and Xcode with Swift 6 and its command line tools selected.
 
 ```bash
-git clone https://github.com/omaridrissii/Tersivo.git
-cd Tersivo
+git clone https://github.com/omaridrissii/GomiClean.git
+cd GomiClean
 swift test
 ./Scripts/build.sh
-open dist/Tersivo.app
+open dist/GomiClean.app
 ```
 
-To install, quit Tersivo and drag `dist/Tersivo.app` into Applications in Finder. The build script creates an app for your Mac’s architecture, generates the icon sizes and verifies an ad hoc signature. This build has no Developer ID signature or Apple notarization. Open `Package.swift` in Xcode to edit the source.
+To install, quit GomiClean and drag `dist/GomiClean.app` into Applications in Finder. The build script creates an app for your Mac’s architecture, generates the icon sizes and verifies an ad hoc signature. This build has no Developer ID signature or Apple notarization. Open `Package.swift` in Xcode to edit the source.
 
 ## Smart Scan
 
-Click **Start Scan**. Tersivo checks caches, logs, temporary files, Downloads, possible leftovers and system performance in order. You can cancel this read-only scan. If a location is inaccessible or a scan limit is reached, review the partial scan warning.
+Click **Start Scan**. GomiClean checks caches, logs, temporary files, Downloads, possible leftovers and system performance in order. You can cancel this read-only scan. If a location is inaccessible or a scan limit is reached, review the partial scan warning.
 
 ![Smart Scan in progress](docs/Scan.png)
 
@@ -54,28 +54,30 @@ Age refers to the last modification. Suggestions exclude files of 500 MB or more
 1. Compare the total size of all candidates at the top with the size of your selection at the bottom.
 2. Expand a category to inspect dates, sizes and paths. Use the magnifying glass to reveal an item in Finder. A category checkbox clears its selection or restores its suggestions. Manual items require individual selection.
 3. **Suggested Only** restores the original suggestions. **Deselect All** clears every checkbox.
-4. **Clean Now is the final confirmation.** It moves selected files to Trash, including those in collapsed categories. Tersivo skips changed items and records outcomes in **Activity Log**.
+4. **Clean Now is the final confirmation.** It moves selected files to Trash, including those in collapsed categories. GomiClean skips changed items and records outcomes in **Activity Log**.
 
-The final total includes only items actually moved. Restore files in Finder before emptying the Trash. Tersivo never empties it. Physical space reclaimed may differ from logical file sizes due to compression, sparse files and shared APFS blocks.
+The final total includes only items actually moved. Restore files in Finder before emptying the Trash. GomiClean never empties it. Physical space reclaimed may differ from logical file sizes due to compression, sparse files and shared APFS blocks.
 
 ## Other tools
 
 - **Mac Status** samples CPU and estimated memory use every three seconds after startup while the dashboard is active. Disk and battery readings refresh at most every 15 seconds.
 - **Large Files** lets you select a personal subfolder and a threshold from 100 MB to 5 GB. It excludes Library, Applications and package contents. Changes in synced folders may affect other devices.
-- **Applications** checks visible bundles in `/Applications` and `~/Applications` and one subfolder level. It blocks recognized Apple apps, running apps, Tersivo, invalid identifiers and detected duplicates.
+- **Applications** checks visible bundles in `/Applications` and `~/Applications` and one subfolder level. It blocks recognized Apple apps, running apps, GomiClean, invalid identifiers and detected duplicates.
 
 Both manual tools start with an empty selection and use a separate confirmation. Each scan root is limited to 250,000 entries or 5,000 results. App verification stops at 400,000 entries or 128 levels per bundle or folder.
 
 ### Before uninstalling
 
-Choose **Review**, then select the app. Related items are optional. Tersivo looks for exact bundle ID matches in Caches, Logs, Preferences, Saved Application State and Application Support in your Library. **Selected folders move with all their contents, including projects and settings.** Inspect them in Finder and back up important documents.
+Choose **Review**, then select the app. Related items are optional. GomiClean looks for exact bundle ID matches in Caches, Logs, Preferences, Saved Application State and Application Support in your Library. **Selected folders move with all their contents, including projects and settings.** Inspect them in Finder and back up important documents.
 
-Prefer the vendor’s uninstaller for extensions, services and special components. Tersivo leaves group containers, keychains and system components alone. It may miss inaccessible locations, different identifiers or copies installed elsewhere.
+Prefer the vendor’s uninstaller for extensions, services and special components. GomiClean leaves group containers, keychains and system components alone. It may miss inaccessible locations, different identifiers or copies installed elsewhere.
 
 ## Privacy and permissions
 
-Start with ordinary permissions. Use **Permissions** to open System Settings if needed. Full Disk Access is optional and broad. Tersivo does not elevate privileges.
+Start with ordinary permissions. Use **Permissions** to open System Settings if needed. Full Disk Access is optional and broad. GomiClean does not elevate privileges.
 
-The private local log at `~/Library/Application Support/Tersivo/Operations.jsonl` contains dates, full paths, confirmations and outcomes. It has no automatic rotation. The viewer reads up to 500 entries from the last 512 KiB. Keep the log private. If logging fails, moves stop.
+When upgrading from Tersivo, previous logs remain in `~/Library/Application Support/Tersivo/`. GomiClean starts a separate log and macOS may ask you to grant permissions again.
+
+The private local log at `~/Library/Application Support/GomiClean/Operations.jsonl` contains dates, full paths, confirmations and outcomes. It has no automatic rotation. The viewer reads up to 500 entries from the last 512 KiB. Keep the log private. If logging fails, moves stop.
 
 [Design, safety and benchmarks](docs/Design.md) · [Contributing](CONTRIBUTING.md) · [Icon and prompt](docs/Icon.md) · [MIT license](LICENSE)

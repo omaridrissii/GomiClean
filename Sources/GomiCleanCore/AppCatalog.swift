@@ -64,8 +64,8 @@ public struct AppCatalog: Sendable {
                 reason = "Unreadable bundle or invalid identifier."
             } else if key == "com.apple" || key.hasPrefix("com.apple.") {
                 reason = "Apple apps are protected."
-            } else if key == "io.github.omaridrissii.tersivo" {
-                reason = "Tersivo cannot remove itself."
+            } else if key == "io.github.omaridrissii.gomiclean" || key == "io.github.omaridrissii.tersivo" {
+                reason = "This version of the app is protected."
             } else if counts[key, default: 0] > 1 {
                 reason = "Multiple copies share this identifier."
             } else if activeIDs.contains(key) || activePaths.contains(where: {

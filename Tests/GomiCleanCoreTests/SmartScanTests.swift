@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 import os
-@testable import TersivoCore
+@testable import GomiCleanCore
 
 /// Swift Testing creates a fresh suite per test. Every location, including
 /// the injected replacement for the Trash, is inside that test's directory.
@@ -10,7 +10,7 @@ final class SmartScanTests: Sendable {
     private var files: FileManager { .default }
 
     init() throws {
-        let directory = URL(fileURLWithPath: "/private/tmp/Tersivo-Smart-\(UUID().uuidString)")
+        let directory = URL(fileURLWithPath: "/private/tmp/GomiClean-Smart-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false,
                                                 attributes: [.posixPermissions: 0o700])
         root = directory
@@ -103,7 +103,7 @@ final class SmartScanTests: Sendable {
         let orphan = try put("Home/Library/Preferences/org.example.Absent.plist")
         try install("org.example.Installed")
         for id in ["org.example.Installed", "org.example.Active", "org.example.Registered",
-                   "com.apple.Calendar", "io.github.omaridrissii.Tersivo", "invalid", "org..bad"] {
+                   "com.apple.Calendar", "io.github.omaridrissii.GomiClean", "io.github.omaridrissii.Tersivo", "invalid", "org..bad"] {
             try put("Home/Library/Preferences/\(id).plist")
         }
         try put("Home/Library/Preferences/org.example.Fresh.plist", age: 29)

@@ -21,7 +21,7 @@ public struct Journal: Sendable {
 
     public init() {
         self.init(directory: FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent("Library/Application Support/Tersivo"))
+            .appendingPathComponent("Library/Application Support/GomiClean"))
     }
 
     init(directory: URL) {

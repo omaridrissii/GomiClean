@@ -1,5 +1,5 @@
 import SwiftUI
-import TersivoCore
+import GomiCleanCore
 
 extension ScanStage {
     var title: String {

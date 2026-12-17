@@ -1,12 +1,12 @@
 import Foundation
 import XCTest
-@testable import TersivoCore
+@testable import GomiCleanCore
 
 /// All paths live inside a fresh fixture. The injected mover can only move
 /// children of this fixture's fake home to another directory in the fixture.
 final class ReviewTests: XCTestCase {
     private let files = FileManager.default
-    private let root = URL(fileURLWithPath: "/private/tmp/Tersivo-\(UUID().uuidString)")
+    private let root = URL(fileURLWithPath: "/private/tmp/GomiClean-\(UUID().uuidString)")
     private let bundleID = "org.example.Brush"
     private var home: URL { root.appendingPathComponent("Home") }
     private var staging: URL { root.appendingPathComponent("Staging") }

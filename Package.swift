@@ -2,12 +2,12 @@
 import PackageDescription
 
 let package = Package(
-    name: "Tersivo",
+    name: "GomiClean",
     platforms: [.macOS(.v14)],
-    products: [.executable(name: "Tersivo", targets: ["Tersivo"])],
+    products: [.executable(name: "GomiClean", targets: ["GomiClean"])],
     targets: [
-        .target(name: "TersivoCore"),
-        .executableTarget(name: "Tersivo", dependencies: ["TersivoCore"]),
-        .testTarget(name: "TersivoCoreTests", dependencies: ["TersivoCore"])
+        .target(name: "GomiCleanCore"),
+        .executableTarget(name: "GomiClean", dependencies: ["GomiCleanCore"]),
+        .testTarget(name: "GomiCleanCoreTests", dependencies: ["GomiCleanCore"])
     ]
 )

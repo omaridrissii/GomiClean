@@ -1,5 +1,5 @@
 import SwiftUI
-import TersivoCore
+import GomiCleanCore
 
 private extension Kind {
     var presentation: (title: String, symbol: String, tint: Color, detail: String) {

@@ -1,8 +1,8 @@
-# Tersivo design and safety
+# GomiClean design and safety
 
 ## Clean-room approach
 
-Tersivo is an independent implementation. Public MacPaw guides describe [scan and review](https://macpaw.com/support/cleanmymac/knowledgebase/smart-care), [app management](https://macpaw.com/support/cleanmymac/knowledgebase/my-tools) and [large file discovery](https://macpaw.com/support/cleanmymac/knowledgebase/free-up-more-space). These describe user-visible workflows. We made our own choices for the code, visuals, selection rules and architecture.
+GomiClean is an independent implementation. Public MacPaw guides describe [scan and review](https://macpaw.com/support/cleanmymac/knowledgebase/smart-care), [app management](https://macpaw.com/support/cleanmymac/knowledgebase/my-tools) and [large file discovery](https://macpaw.com/support/cleanmymac/knowledgebase/free-up-more-space). These describe user-visible workflows. We made our own choices for the code, visuals, selection rules and architecture.
 
 ## Scan boundaries
 
@@ -12,13 +12,13 @@ Apple’s [file system guide](https://developer.apple.com/library/archive/docume
 - The system cache scan is limited to files owned by the current user. Shared files require manual review. Temporary files come from the private directory reported by Darwin, never a shared fallback.
 - Smart Scan leaves Application Support, Containers and Group Containers alone. These may contain projects or [shared data](https://developer.apple.com/documentation/xcode/configuring-app-groups).
 - The large file stage checks Downloads. The separate tool accepts a personal subfolder. Check synced copies before moving an original.
-- Tersivo avoids other users’ files, system components, backups and privileged cleanup. A partial scan may indicate an inaccessible folder or a scan limit. Check [Privacy & Security](https://support.apple.com/guide/mac-help/mchl211c911f/mac) before considering Full Disk Access. Keep System Integrity Protection enabled.
+- GomiClean avoids other users’ files, system components, backups and privileged cleanup. A partial scan may indicate an inaccessible folder or a scan limit. Check [Privacy & Security](https://support.apple.com/guide/mac-help/mchl211c911f/mac) before considering Full Disk Access. Keep System Integrity Protection enabled.
 
 ## Applications and leftovers
 
 Quit the app first. [Apple recommends the vendor’s uninstaller](https://support.apple.com/en-us/102610) when available, particularly for login items and extensions.
 
-For standalone apps, Tersivo validates the [bundle identifier](https://developer.apple.com/documentation/bundleresources/information-property-list/cfbundleidentifier) and looks for exact matches. For example, an app with ID `org.example.Note` may own `org.example.Note.plist`. The app does not automatically own `org.example.NoteSync.plist`. If moving the app fails, related files stay in place.
+For standalone apps, GomiClean validates the [bundle identifier](https://developer.apple.com/documentation/bundleresources/information-property-list/cfbundleidentifier) and looks for exact matches. For example, an app with ID `org.example.Note` may own `org.example.Note.plist`. The app does not automatically own `org.example.NoteSync.plist`. If moving the app fails, related files stay in place.
 
 Smart Scan separately compares old preference names with the app inventory, running apps and Launch Services registrations. It checks again before moving selected leftovers. An unregistered app or a copy on an offline drive may still need the preferences. These files always require individual selection.
 
@@ -56,6 +56,6 @@ The timer measures main-thread availability rather than FPS. Results exclude a r
 
 ## Version 0.1.0 baseline
 
-[REA](https://github.com/morluto/rea) inspected only Tersivo’s original plist and confirmed its bundle ID, version, icon reference and macOS 14 deployment target. The original plist SHA-256 was `22b920be000a7bd9113e590a02f869e183a3694065017ba2951b67bd50906222`. REA is not required to build or run Tersivo.
+[REA](https://github.com/morluto/rea) inspected only GomiClean’s original plist and confirmed its bundle ID, version, icon reference and macOS 14 deployment target. The original plist SHA-256 was `22b920be000a7bd9113e590a02f869e183a3694065017ba2951b67bd50906222`. REA is not required to build or run GomiClean.
 
 The first version passed 21 tests in Debug and Release. A separate local test moved one synthetic file to the macOS Trash, restored it, verified the contents and checked both log entries. Three inactive-window readings reported 103648, 103392 and 103280 KiB of RSS and 0.0% CPU. RSS includes shared pages. These readings do not measure scanning peaks or battery impact.

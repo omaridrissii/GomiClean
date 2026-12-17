@@ -1,5 +1,5 @@
 import SwiftUI
-import TersivoCore
+import GomiCleanCore
 
 struct FileBrowser: View {
     @Bindable var store: Store
@@ -358,7 +358,7 @@ struct Confirmation: View {
                     }
                 }.padding(16)
             }.clipShape(RoundedRectangle(cornerRadius: 12)).surface(12)
-            Text("Tersivo won’t empty the Trash.").foregroundStyle(.secondary)
+            Text("GomiClean won’t empty the Trash.").foregroundStyle(.secondary)
             HStack {
                 Spacer()
                 Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)

@@ -2,7 +2,7 @@ import Darwin
 import Foundation
 import IOKit.ps
 import Testing
-@testable import TersivoCore
+@testable import GomiCleanCore
 
 struct MetricsTests {
     @Test func cpuUsesOnlyIntervalAndIncludesNiceTime() {

@@ -1,11 +1,11 @@
 import SwiftUI
-import TersivoCore
+import GomiCleanCore
 
 @main
-struct TersivoApp: App {
+struct GomiCleanApp: App {
     @NSApplicationDelegateAdaptor(Lifecycle.self) private var lifecycle
     var body: some Scene {
-        Window("Tersivo", id: "main") {
+        Window("GomiClean", id: "main") {
             Workspace()
         }
         .windowStyle(.hiddenTitleBar)
@@ -223,7 +223,7 @@ final class Store {
             }
         }
         run("Looking for large files…", id: id, work: {
-            try TersivoCore.Scanner().large(in: url, minimumBytes: threshold, progress: report)
+            try GomiCleanCore.Scanner().large(in: url, minimumBytes: threshold, progress: report)
         }) { self.large = $0 }
     }
 

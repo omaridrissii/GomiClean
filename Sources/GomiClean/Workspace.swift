@@ -1,5 +1,5 @@
 import SwiftUI
-import TersivoCore
+import GomiCleanCore
 
 extension Color {
     init(hex: Int) {
@@ -98,7 +98,7 @@ private struct Sidebar: View {
         VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 9) {
                 Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 42, height: 42)
-                Text("Tersivo").font(.system(size: 21, weight: .bold, design: .rounded))
+                Text("GomiClean").font(.system(size: 21, weight: .bold, design: .rounded))
             }
             .padding(.leading, 7).padding(.bottom, 25)
             item(.overview)

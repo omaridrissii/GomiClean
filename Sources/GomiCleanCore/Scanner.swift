@@ -154,7 +154,7 @@ public struct Scanner: Sendable {
     /// com.example.Reader also protects com.example.Reader.log and its helpers.
     static func excluded(_ name: String, active: Set<String>) -> Bool {
         if name == "apple" || name.hasPrefix("com.apple.") || name.hasPrefix("group.com.apple.") ||
-            name.hasPrefix("io.github.omaridrissii.tersivo") { return true }
+            name.hasPrefix("io.github.omaridrissii.gomiclean") || name.hasPrefix("io.github.omaridrissii.tersivo") { return true }
         if active.contains(name) { return true }
         var component = name[...]
         while let dot = component.lastIndex(of: ".") {

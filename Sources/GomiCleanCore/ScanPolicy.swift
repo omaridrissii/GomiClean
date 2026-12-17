@@ -71,6 +71,6 @@ struct OrphanPolicy: Sendable {
 
     private static let protectedPrefixes = [
         "apple.", "com.apple.", "com.appledeveloper.", "com.applecompany.", "com.system.",
-        "group.", "system.", "org.cups.", "org.openbsd.", "io.github.omaridrissii.tersivo"
+        "group.", "system.", "org.cups.", "org.openbsd.", "io.github.omaridrissii.gomiclean", "io.github.omaridrissii.tersivo"
     ]
 }

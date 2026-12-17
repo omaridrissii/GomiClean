@@ -1,18 +1,18 @@
 import SwiftUI
-import TersivoCore
+import GomiCleanCore
 
 struct Permissions: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 section("folder.fill", tint: .iris, title: "Files and Folders",
-                        detail: "Smart Scan looks for large files in Downloads. If macOS denies access, check Tersivo’s permissions under Privacy & Security.",
+                        detail: "Smart Scan looks for large files in Downloads. If macOS denies access, check GomiClean’s permissions under Privacy & Security.",
                         anchor: "Privacy_FilesAndFolders")
                 section("lock.shield.fill", tint: .orchid, title: "Full Disk Access",
-                        detail: "This optional permission includes private data. Consider it only if some paths remain inaccessible. After adding Tersivo, reopen the app and scan again.",
+                        detail: "This optional permission includes private data. Consider it only if some paths remain inaccessible. After adding GomiClean, reopen the app and scan again.",
                         anchor: "Privacy_AllFiles")
                 section("hand.raised.fill", tint: .lagoon, title: "Local data",
-                        detail: "Tersivo requires no administrator privileges. Paths and outcomes of confirmed actions stay in the local activity log.")
+                        detail: "GomiClean requires no administrator privileges. Paths and outcomes of confirmed actions stay in the local activity log.")
             }.padding(.vertical, 1)
         }
     }
