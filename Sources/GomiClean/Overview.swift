@@ -90,14 +90,7 @@ private struct ResourceStrip: View {
         .padding(.horizontal, 32)
         .task(id: phase) {
             guard phase == .active else { return }
-            let sampler = MetricsSampler()
-            while !Task.isCancelled {
-                let metrics = await sampler.sample()
-                guard !Task.isCancelled, store.phase == .ready else { return }
-                store.metrics = metrics
-                try? await Task.sleep(for: metrics.cpuPercent == nil ? .seconds(1) : .seconds(3),
-                                      tolerance: .milliseconds(300))
-            }
+            await store.monitor()
         }
     }
 }

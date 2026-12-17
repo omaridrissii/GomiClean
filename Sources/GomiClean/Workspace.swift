@@ -30,7 +30,7 @@ extension View {
 }
 
 struct Workspace: View {
-    @State var store = Store()
+    let store: Store
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -110,6 +110,12 @@ private struct Sidebar: View {
             Divider().padding(.horizontal, 10).padding(.bottom, 10)
             item(.history)
             item(.access)
+            SettingsLink {
+                Label("Settings", systemImage: "gearshape")
+                    .font(.system(size: 14, weight: .medium))
+                    .padding(.horizontal, 13).frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
+                    .contentShape(Rectangle())
+            }.buttonStyle(SidebarStyle()).help("Settings (⌘,)")
         }
         .padding(.horizontal, 14).padding(.top, 47).padding(.bottom, 24)
         .background(Color.iris.opacity(scheme == .dark ? 0.045 : 0.038))

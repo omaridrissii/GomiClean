@@ -4,19 +4,45 @@ import GomiCleanCore
 @main
 struct GomiCleanApp: App {
     @NSApplicationDelegateAdaptor(Lifecycle.self) private var lifecycle
+    @State private var store = Store()
+    @Environment(\.openWindow) private var openWindow
+
     var body: some Scene {
         Window("GomiClean", id: "main") {
-            Workspace()
+            Workspace(store: store)
+                .onAppear {
+                    lifecycle.store = store
+                    store.accessories.attach(store: store, openWindow: openWindow)
+                }
         }
         .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentMinSize)
         .defaultSize(width: 1070, height: 744)
-        .commands { CommandGroup(replacing: .newItem) {} }
+        .commands {
+            CommandGroup(replacing: .newItem) {
+                Button("Open GomiClean") { store.accessories.reveal() }.keyboardShortcut("0")
+                Button(store.quickActionTitle) { store.accessories.reveal(.overview, start: true) }
+                    .keyboardShortcut("r", modifiers: [.command, .shift])
+            }
+        }
+        Settings { Preferences(options: store.accessories) }
     }
 }
 
 final class Lifecycle: NSObject, NSApplicationDelegate {
-    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+    weak var store: Store?
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        guard let options = store?.accessories else { return true }
+        return !options.menuEnabled && !options.monitorEnabled
+    }
+
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard let store, store.writing else { return .terminateNow }
+        // Never interrupt a confirmed batch between the move and the log entry.
+        store.quitWhenFinished = true
+        return .terminateLater
+    }
 }
 
 enum Page: String, CaseIterable, Identifiable {
@@ -62,7 +88,39 @@ struct Notice: Identifiable {
 @MainActor @Observable
 final class Store {
     var page: Page = .overview
+    let accessories = Accessories()
+    var quitWhenFinished = false
     var metrics = SystemMetrics()
+    var sampledAt: Date?
+    private let sampler = MetricsSampler()
+
+    /// A popover shortcut must never discard manual choices or bypass a sheet.
+    var canNavigate: Bool {
+        job == nil && request == nil && notice == nil && selection.isEmpty && removal == nil
+    }
+
+    var quickActionTitle: String {
+        if job != nil { return writing ? "View Cleanup" : "View Progress" }
+        guard canNavigate else { return "Return to GomiClean" }
+        switch phase {
+        case .ready: return "Start Smart Scan"
+        case .summary: return "Review Scan"
+        case .finished: return "View Results"
+        default: return "View Progress"
+        }
+    }
+
+    func monitor(interval: Int = 3) async {
+        while !Task.isCancelled {
+            let reading = await sampler.sample(minimumInterval: .milliseconds(850))
+            guard !Task.isCancelled else { break }
+            metrics = reading
+            sampledAt = Date()
+            try? await Task.sleep(for: .seconds(reading.cpuPercent == nil ? 1 : interval),
+                                  tolerance: .milliseconds(300))
+        }
+    }
+
     enum Phase { case ready, scanning, summary, cleaning, finished }
     var phase: Phase = .ready
     var scanProgress = ScanProgress(stage: .caches, visited: 0, bytes: 0)
@@ -92,7 +150,7 @@ final class Store {
     }
 
     func show(_ destination: Page) {
-        guard job == nil else { return }
+        guard job == nil, request == nil, notice == nil else { return }
         resetSelection()
         removal = nil
         page = destination
@@ -117,6 +175,10 @@ final class Store {
                 worker = nil
                 jobID = nil
                 writing = false
+                if quitWhenFinished {
+                    quitWhenFinished = false
+                    NSApp.reply(toApplicationShouldTerminate: true)
+                }
             }
             do {
                 let value = try await withTaskCancellationHandler {
@@ -146,7 +208,7 @@ final class Store {
     }
 
     func scan(using engine: SmartScan = SmartScan()) {
-        guard job == nil else { return }
+        guard canNavigate, phase == .ready || phase == .summary, page == .overview else { return }
         resetScan()
         scanProgress = ScanProgress(stage: .caches, visited: 0, bytes: 0)
         phase = .scanning
@@ -170,8 +232,9 @@ final class Store {
     }
 
     /// Called only by the explicit confirmation in the visible summary.
-    func cleanNow(using trash: Trash = Trash()) {
+    func cleanNow(using injected: Trash? = nil) {
         guard job == nil, phase == .summary, let plan, !plan.selected.isEmpty else { return }
+        let trash = injected ?? Trash(redactPaths: accessories.redactPaths)
         let selection = plan.selected
         let review = plan.report.review
         let id = UUID()
@@ -240,14 +303,16 @@ final class Store {
     }
 
     func ask(_ review: Review) {
+        guard job == nil, request == nil, notice == nil else { return }
         let items = review.items.filter { selection.contains($0.id) }
         guard !items.isEmpty else { return }
         request = Request(review: review, items: items)
     }
 
-    func confirm(_ pending: Request) {
+    func confirm(_ pending: Request, using injected: Trash? = nil) {
         guard pending.id == request?.id, job == nil else { return }
         request = nil
+        let trash = injected ?? Trash(redactPaths: accessories.redactPaths)
         writing = true
         let selection = Set(pending.items.map(\.url))
         resetSelection()
@@ -256,7 +321,7 @@ final class Store {
         removal = nil
         apps = nil
         run("Checking items and moving them to Trash…", work: {
-            try Trash().execute(pending.review, selection: selection, confirmed: true)
+            try trash.execute(pending.review, selection: selection, confirmed: true)
         }) { result in
             let errors = result.errors.prefix(4).joined(separator: "\n")
             self.notice = Notice(

@@ -12,7 +12,7 @@ struct Permissions: View {
                         detail: "This optional permission includes private data. Consider it only if some paths remain inaccessible. After adding GomiClean, reopen the app and scan again.",
                         anchor: "Privacy_AllFiles")
                 section("hand.raised.fill", tint: .lagoon, title: "Local data",
-                        detail: "GomiClean requires no administrator privileges. Paths and outcomes of confirmed actions stay in the local activity log.")
+                        detail: "GomiClean requires no administrator privileges. The activity log stays on your Mac. Control whether new entries include file paths in Settings.")
             }.padding(.vertical, 1)
         }
     }

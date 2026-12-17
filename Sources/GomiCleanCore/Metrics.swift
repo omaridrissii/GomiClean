@@ -27,7 +27,7 @@ public struct SystemMetrics: Sendable {
     }
 }
 
-/// Owns no timer. The dashboard requests readings only while visible.
+/// Timer-free readings. A widget takes a single snapshot without a CPU baseline.
 public actor MetricsSampler {
     private var previousCPU: (ticks: CPUTicks, time: ContinuousClock.Instant)?
     private var nextRefresh: ContinuousClock.Instant?
@@ -35,7 +35,8 @@ public actor MetricsSampler {
 
     public init() {}
 
-    public func sample() -> SystemMetrics {
+    public func sample(minimumInterval: Duration = .zero) -> SystemMetrics {
+        if let previousCPU, ContinuousClock.now - previousCPU.time < minimumInterval { return metrics }
         let host = mach_host_self()
         defer { mach_port_deallocate(mach_task_self_, host) }
         let now = ContinuousClock.now
@@ -50,16 +51,29 @@ public actor MetricsSampler {
         metrics.memoryUsed = metrics.memoryTotal.flatMap { Self.readMemory(host, total: $0) }
 
         if now >= (nextRefresh ?? now) {
-            let home = FileManager.default.homeDirectoryForCurrentUser
-            let volume = try? home.resourceValues(forKeys: [.volumeAvailableCapacityKey, .volumeTotalCapacityKey])
-            metrics.diskAvailable = volume?.volumeAvailableCapacity.map(Int64.init)
-            metrics.diskTotal = volume?.volumeTotalCapacity.map(Int64.init)
-            let battery = Battery.read()
-            metrics.batteryPercent = battery?.percent
-            metrics.charging = battery?.charging
+            Self.updateStorageAndPower(&metrics)
             nextRefresh = now + .seconds(15)
         }
         return metrics
+    }
+
+    public static func snapshot() -> SystemMetrics {
+        let host = mach_host_self()
+        defer { mach_port_deallocate(mach_task_self_, host) }
+        let total = Int64(ProcessInfo.processInfo.physicalMemory)
+        var snapshot = SystemMetrics(memoryUsed: readMemory(host, total: total), memoryTotal: total)
+        updateStorageAndPower(&snapshot)
+        return snapshot
+    }
+
+    private static func updateStorageAndPower(_ metrics: inout SystemMetrics) {
+        let home = FileManager.default.homeDirectoryForCurrentUser
+        let volume = try? home.resourceValues(forKeys: [.volumeAvailableCapacityKey, .volumeTotalCapacityKey])
+        metrics.diskAvailable = volume?.volumeAvailableCapacity.map(Int64.init)
+        metrics.diskTotal = volume?.volumeTotalCapacity.map(Int64.init)
+        let battery = Battery.read()
+        metrics.batteryPercent = battery?.percent
+        metrics.charging = battery?.charging
     }
 
     private static func readMemory(_ host: host_t, total: Int64) -> Int64? {

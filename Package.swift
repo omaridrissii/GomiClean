@@ -8,6 +8,7 @@ let package = Package(
     targets: [
         .target(name: "GomiCleanCore"),
         .executableTarget(name: "GomiClean", dependencies: ["GomiCleanCore"]),
+        .testTarget(name: "GomiCleanAppTests", dependencies: ["GomiClean", "GomiCleanCore"]),
         .testTarget(name: "GomiCleanCoreTests", dependencies: ["GomiCleanCore"])
     ]
 )
