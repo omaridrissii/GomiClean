@@ -10,7 +10,7 @@ struct TersivoApp: App {
         }
         .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentMinSize)
-        .defaultSize(width: 1050, height: 730)
+        .defaultSize(width: 1070, height: 744)
         .commands { CommandGroup(replacing: .newItem) {} }
     }
 }
@@ -20,15 +20,14 @@ final class Lifecycle: NSObject, NSApplicationDelegate {
 }
 
 enum Page: String, CaseIterable, Identifiable {
-    case overview = "Panoramica", clean = "Pulizia", apps = "Applicazioni"
+    case overview = "Smart Scan", apps = "Applicazioni"
     case large = "File grandi", history = "Registro", access = "Permessi"
 
     var id: Self { self }
 
     var symbol: String {
         switch self {
-        case .overview: "square.grid.2x2"
-        case .clean: "sparkles"
+        case .overview: "sparkles"
         case .apps: "square.stack.3d.up"
         case .large: "folder"
         case .history: "clock.arrow.circlepath"
@@ -64,7 +63,13 @@ struct Notice: Identifiable {
 final class Store {
     var page: Page = .overview
     var metrics = SystemMetrics()
-    var clean: Review?
+    enum Phase { case ready, scanning, summary, cleaning, finished }
+    var phase: Phase = .ready
+    var scanProgress = ScanProgress(stage: .caches, visited: 0, bytes: 0)
+    var plan: SmartPlan?
+    var movedBytes: Int64 = 0
+    var requested = 0
+    var receipt: Receipt?
     var large: Review?
     var removal: Review?
     var apps: [InstalledApp]?
@@ -78,22 +83,11 @@ final class Store {
     var notice: Notice?
     var request: Request?
     var search = ""
-    var filter: Kind?
     private var worker: Task<Void, Never>?
     private var jobID: UUID?
 
-    var current: Review? {
-        switch page {
-        case .clean: clean
-        case .large: large
-        case .apps: removal
-        default: nil
-        }
-    }
-
     func resetSelection() {
         search = ""
-        filter = nil
         selection = []
     }
 
@@ -109,14 +103,14 @@ final class Store {
         }
     }
 
-    private func run<T: Sendable>(_ title: String, work: @escaping @Sendable () throws -> T,
+    private func run<T: Sendable>(_ title: String, id: UUID = UUID(), priority: TaskPriority = .utility,
+                                  work: @escaping @Sendable () async throws -> T,
                                   completion: @escaping (T) -> Void) {
         guard job == nil else { return }
         job = title
         processed = 0
-        let id = UUID()
         jobID = id
-        let operation = Task.detached(priority: .utility, operation: work)
+        let operation = Task.detached(priority: priority, operation: work)
         worker = Task {
             defer {
                 job = nil
@@ -131,8 +125,10 @@ final class Store {
                 try Task.checkCancellation()
                 completion(value)
             } catch is CancellationError {
+                if phase == .scanning { phase = .ready }
                 return
             } catch {
+                if phase == .scanning || phase == .cleaning { resetScan() }
                 notice = Notice(title: "Operazione interrotta", message: error.localizedDescription)
             }
         }
@@ -143,21 +139,61 @@ final class Store {
         worker?.cancel()
     }
 
-    private func counter() -> @Sendable (Int) -> Void {
-        { [weak self] value in
+    func resetScan() {
+        plan = nil
+        receipt = nil
+        phase = .ready
+    }
+
+    func scan(using engine: SmartScan = SmartScan()) {
+        guard job == nil else { return }
+        resetScan()
+        scanProgress = ScanProgress(stage: .caches, visited: 0, bytes: 0)
+        phase = .scanning
+        let id = UUID()
+        let update: @Sendable (ScanProgress) -> Void = { [weak self] progress in
             Task { @MainActor in
-                guard let self, self.jobID != nil else { return }
-                self.processed = value
+                guard let self, self.jobID == id,
+                      self.scanProgress.stage.rawValue <= progress.stage.rawValue,
+                      self.scanProgress.visited <= progress.visited else { return }
+                self.scanProgress = progress
             }
+        }
+        run("Scansione", id: id, priority: .userInitiated, work: {
+            let report = try await engine.run(progress: update)
+            try Task.checkCancellation()
+            return SmartPlan(report)
+        }) {
+            self.plan = $0
+            self.phase = .summary
         }
     }
 
-    func scan() {
-        show(.clean)
-        clean = nil
-        let report = counter()
-        run("Analisi di cache e log…", work: { try TersivoCore.Scanner().cleanup(progress: report) }) {
-            self.clean = $0
+    /// Called only by the explicit confirmation in the visible summary.
+    func cleanNow(using trash: Trash = Trash()) {
+        guard job == nil, phase == .summary, let plan, !plan.selected.isEmpty else { return }
+        let selection = plan.selected
+        let review = plan.report.review
+        let id = UUID()
+        let update: @Sendable (Int, Int64) -> Void = { [weak self] count, bytes in
+            Task { @MainActor in
+                guard let self, self.jobID == id, count >= self.processed else { return }
+                self.processed = count
+                self.movedBytes = bytes
+            }
+        }
+        writing = true
+        phase = .cleaning
+        movedBytes = 0
+        requested = selection.count
+        large = nil
+        apps = nil
+        run("Pulizia", id: id, work: {
+            try trash.execute(review, selection: selection, confirmed: true, progress: update)
+        }) { result in
+            self.plan = nil
+            self.receipt = result
+            self.phase = .finished
         }
     }
 
@@ -179,8 +215,14 @@ final class Store {
         large = nil
         folder = url
         let threshold = Int64(minimumMB) * 1_000_000
-        let report = counter()
-        run("Ricerca dei file grandi…", work: {
+        let id = UUID()
+        let report: @Sendable (Int) -> Void = { [weak self] value in
+            Task { @MainActor in
+                guard let self, self.jobID == id else { return }
+                self.processed = value
+            }
+        }
+        run("Ricerca dei file grandi…", id: id, work: {
             try TersivoCore.Scanner().large(in: url, minimumBytes: threshold, progress: report)
         }) { self.large = $0 }
     }
@@ -209,7 +251,7 @@ final class Store {
         writing = true
         let selection = Set(pending.items.map(\.url))
         resetSelection()
-        clean = nil
+        resetScan()
         large = nil
         removal = nil
         apps = nil

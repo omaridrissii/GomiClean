@@ -10,14 +10,14 @@
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
     <key>CFBundleDevelopmentRegion</key><string>it</string>
-    <key>CFBundleShortVersionString</key><string>0.1.0</string>
-    <key>CFBundleVersion</key><string>1</string>
+    <key>CFBundleShortVersionString</key><string>0.2.0</string>
+    <key>CFBundleVersion</key><string>2</string>
     <key>LSMinimumSystemVersion</key><string>14.0</string>
     <key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
     <key>NSHighResolutionCapable</key><true/>
     <key>NSPrincipalClass</key><string>NSApplication</string>
     <key>NSDesktopFolderUsageDescription</key><string>Cerca file grandi nella cartella della Scrivania che hai scelto.</string>
     <key>NSDocumentsFolderUsageDescription</key><string>Cerca file grandi nella cartella Documenti che hai scelto.</string>
-    <key>NSDownloadsFolderUsageDescription</key><string>Cerca file grandi nella cartella Download che hai scelto.</string>
+    <key>NSDownloadsFolderUsageDescription</key><string>Smart Scan cerca file da almeno 500 MB in Download. Scegli tu quali spostare nel Cestino.</string>
 </dict>
 </plist>
